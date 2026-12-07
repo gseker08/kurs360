@@ -36,9 +36,22 @@ dotnet test
 - Veli/öğrenci erişimi kapatıldığında yeni giriş engellenir, açık oturumlar da bir sonraki istekte 403 alır.
 - Tüm kurum verileri `InstitutionId` ile izole edilir; token'daki kurum dışındaki kayıtlar sorgulara hiç gelmez.
 
+## Takvim API'si
+
+| Uç | Açıklama |
+| --- | --- |
+| `GET/POST /api/classrooms`, `/api/instructors`, `/api/courses` | Takvimin dayandığı tanımlar (yönetici ve personel) |
+| `GET /api/sessions?from=&to=` | Aralıktaki dersler; sınıf, eğitmen ve kurs filtresi. Veli ve öğrenci yalnızca kayıtlı olduğu kursları görür |
+| `POST /api/sessions` | Tek ya da haftalık tekrarlayan ders planı (`repeat.daysOfWeek`, `repeat.until`) |
+| `PUT /api/sessions/{id}` | Dersi başka saate, sınıfa ya da eğitmene taşır |
+| `POST /api/sessions/{id}/cancel` | Dersi iptal eder, saat ve sınıf boşalır |
+| `POST /api/sessions/{id}/make-up` | İptal edilen ders için telafi planlar |
+
+Sınıf ya da eğitmen çakışmasında istek `409` döner, hiçbir ders kaydedilmez ve yanıtta çakışan dersler ile o saatlerde boş olan sınıflar (`freeClassrooms`) yer alır. Enum değerleri JSON'da metin olarak taşınır (`"Planned"`, `"Monday"`).
+
 ## Yol haritası
 
-1. **Backend temeli ve veri modeli** (bu sürüm)
-2. Takvim: ders programı API'si, çakışma kontrolü, mobil takvim ekranı
+1. Backend temeli ve veri modeli (tamamlandı)
+2. Takvim: ders programı API'si ve çakışma kontrolü (tamamlandı), mobil takvim ekranı (sırada)
 3. Ödemeler: taksit planı, tahsilat, akıllı tahsilat asistanı, online ödeme
 4. Kampanyalar ve ana ekran: kampanya stüdyosu, etki raporu, boş kontenjan önerisi
