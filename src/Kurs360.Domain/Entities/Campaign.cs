@@ -31,6 +31,10 @@ public class Campaign : TenantEntity
     public bool IsActiveOn(DateOnly day) =>
         IsEnabled && day >= StartDate && (EndDate is null || day <= EndDate);
 
+    /// <summary>Kampanya bugün, bu kurs için ve kullanım hakkı bitmeden geçerli mi?</summary>
+    public bool CanApply(Guid courseId, DateOnly today, int usedCount) =>
+        IsActiveOn(today) && AppliesTo(courseId) && (MaxUses is null || usedCount < MaxUses);
+
     public bool AppliesTo(Guid courseId) => CourseIds.Count == 0 || CourseIds.Contains(courseId);
 
     /// <summary>Liste fiyatına uygulanacak indirim tutarı. Fiyatı asla geçmez.</summary>
