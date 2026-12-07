@@ -38,6 +38,21 @@ public class Installment : TenantEntity
     public bool IsPaid => Remaining <= 0;
     public bool IsOverdue(DateOnly today) => !IsPaid && DueDate < today;
     public int DaysOverdue(DateOnly today) => IsOverdue(today) ? today.DayNumber - DueDate.DayNumber : 0;
+
+    /// <summary>Tahsilat ekler. Tutar pozitif olmalı ve kalan borcu aşmamalı.</summary>
+    public Payment Pay(decimal amount, PaymentMethod method, Guid? receivedByUserId, DateTime paidAt)
+    {
+        if (amount <= 0) throw new ArgumentOutOfRangeException(nameof(amount), "Tutar sıfırdan büyük olmalı.");
+        if (amount > Remaining) throw new InvalidOperationException("Tahsilat kalan borcu aşamaz.");
+        PaidAmount += amount;
+        var payment = new Payment
+        {
+            InstitutionId = InstitutionId, InstallmentId = Id, Amount = amount,
+            Method = method, PaidAt = paidAt, ReceivedByUserId = receivedByUserId
+        };
+        Payments.Add(payment);
+        return payment;
+    }
 }
 
 public enum PaymentMethod

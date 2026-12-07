@@ -49,9 +49,22 @@ dotnet test
 
 Sınıf ya da eğitmen çakışmasında istek `409` döner, hiçbir ders kaydedilmez ve yanıtta çakışan dersler ile o saatlerde boş olan sınıflar (`freeClassrooms`) yer alır. Enum değerleri JSON'da metin olarak taşınır (`"Planned"`, `"Monday"`).
 
+## Ödemeler API'si
+
+| Uç | Açıklama |
+| --- | --- |
+| `GET/POST /api/guardians`, `/api/students` | Veli ve öğrenci kayıtları (yönetici ve personel) |
+| `POST /api/enrollments` | Kayıt: kampanya indirimi uygulanır, net tutar aylık eşit taksitlere bölünür. Aynı kursa mükerrer kayıt, dolu kontenjan ve geçersiz kampanya `409` döner |
+| `GET /api/enrollments/{id}` | Kayıt ve taksit planı |
+| `POST /api/installments/{id}/payments` | Tahsilat girişi (nakit, kart, havale, online link). Kalan borçtan fazlası reddedilir |
+| `GET /api/payments/overdue` | Tahsilat asistanı: geciken taksitler riske göre sıralı (3 gün ve üstü orta, 10 gün ve üstü yüksek) |
+| `GET /api/payments/summary?month=yyyy-MM` | Ayın beklenen, tahsil edilen ve bekleyen tutarı; geciken tutar tüm geçmişi kapsar |
+| `GET /api/students/{id}/installments` | Öğrencinin taksitleri (yönetici ve personel) |
+| `GET /api/me/installments` | Veli ya da öğrencinin kendi borç özeti |
+
 ## Yol haritası
 
 1. Backend temeli ve veri modeli (tamamlandı)
 2. Takvim: ders programı API'si ve çakışma kontrolü (tamamlandı), mobil takvim ekranı (sırada)
-3. Ödemeler: taksit planı, tahsilat, akıllı tahsilat asistanı, online ödeme
+3. Ödemeler: kayıt, taksit planı, tahsilat, tahsilat asistanı (backend tamamlandı); online ödeme ve mobil ekranlar sırada
 4. Kampanyalar ve ana ekran: kampanya stüdyosu, etki raporu, boş kontenjan önerisi
