@@ -62,9 +62,21 @@ Sınıf ya da eğitmen çakışmasında istek `409` döner, hiçbir ders kaydedi
 | `GET /api/students/{id}/installments` | Öğrencinin taksitleri (yönetici ve personel) |
 | `GET /api/me/installments` | Veli ya da öğrencinin kendi borç özeti |
 
+## Kampanyalar ve ana ekran API'si
+
+| Uç | Açıklama |
+| --- | --- |
+| `GET /api/campaigns?status=` | Kampanyalar; durum: `Active`, `Planned`, `Ended`, `Disabled`, `Exhausted` (kullanım hakkı bitti). Yönetici ve personel okur |
+| `POST /api/campaigns`, `PUT /api/campaigns/{id}` | Kampanya stüdyosu (yalnızca yönetici): yüzde ya da tutar indirimi, tarih aralığı, kurs bazlı kural, en fazla kullanım. Kapatmak için `isEnabled=false` |
+| `GET /api/campaigns/applicable?courseId=` | Kayıt ekranında, o kurs için bugün geçerli kampanyalar |
+| `GET /api/campaigns/report` | Etki raporu: kayıt, liste geliri, verilen indirim, net gelir, tahsilat, ortalama indirim yüzdesi |
+| `GET /api/campaigns/suggestions` | Boş kontenjan önerileri (en az 3 boş yer, doluluk %70'in altı, aktif kampanyası yok). Kurum `campaignSuggestionsEnabled` kapatırsa boş döner |
+| `GET /api/dashboard?date=yyyy-MM-dd` | Yönetici ana ekranı: bugünün dersleri, geciken tutar ve ilk 3 geciken, doluluk, aktif kampanyalar. `date` kurumun yerel günüdür |
+| `GET /api/me/campaigns` | Veli ve öğrenci ana ekranı için şu an geçerli kampanyalar |
+
 ## Yol haritası
 
 1. Backend temeli ve veri modeli (tamamlandı)
 2. Takvim: ders programı API'si ve çakışma kontrolü (tamamlandı), mobil takvim ekranı (sırada)
 3. Ödemeler: kayıt, taksit planı, tahsilat, tahsilat asistanı (backend tamamlandı); online ödeme ve mobil ekranlar sırada
-4. Kampanyalar ve ana ekran: kampanya stüdyosu, etki raporu, boş kontenjan önerisi
+4. Kampanyalar ve ana ekran: kampanya stüdyosu, etki raporu, boş kontenjan önerisi, ana ekran özeti (backend tamamlandı); mobil ekranlar sırada

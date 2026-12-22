@@ -1,5 +1,6 @@
 using Kurs360.Api.Auth;
 using Kurs360.Api.Contracts;
+using Kurs360.Api.Reports;
 using Kurs360.Domain.Entities;
 using Kurs360.Domain.Services;
 using Kurs360.Infrastructure.Persistence;
@@ -48,32 +49,7 @@ public class PaymentsController(Kurs360DbContext db, CurrentUser user, TimeProvi
     /// <summary>Tahsilat asistanı: geciken taksitler, riske göre (yüksekten düşüğe), sonra gecikme gününe göre.</summary>
     [HttpGet("payments/overdue")]
     [Authorize(Roles = StaffRoles)]
-    public async Task<List<OverdueItemDto>> Overdue(CancellationToken ct)
-    {
-        var today = Today;
-        // SQLite decimal sıralama/toplama desteklemediği için tutar süzmesi ve sıralama bellekte yapılır.
-        var rows = await db.Installments.AsNoTracking()
-            .Where(i => i.DueDate < today)
-            .Select(i => new
-            {
-                i.Id, i.Number, i.DueDate, i.Amount, i.PaidAmount,
-                Count = i.Enrollment!.Installments.Count,
-                StudentId = i.Enrollment.StudentId,
-                StudentName = i.Enrollment.Student!.FullName,
-                GuardianPhone = i.Enrollment.Student.Guardian != null ? i.Enrollment.Student.Guardian.Phone : null,
-                CourseName = i.Enrollment.Course!.Name
-            }).ToListAsync(ct);
-
-        return rows.Where(r => r.Amount - r.PaidAmount > 0)
-            .Select(r =>
-            {
-                var days = today.DayNumber - r.DueDate.DayNumber;
-                return new OverdueItemDto(r.Id, r.StudentId, r.StudentName, r.GuardianPhone, r.CourseName,
-                    r.Number, r.Count, r.DueDate, r.Amount - r.PaidAmount, days, PaymentRiskScorer.Score(days));
-            })
-            .OrderByDescending(x => x.Risk).ThenByDescending(x => x.DaysOverdue).ThenByDescending(x => x.Remaining)
-            .ToList();
-    }
+    public Task<List<OverdueItemDto>> Overdue(CancellationToken ct) => OverdueReport.GetAsync(db, Today, ct);
 
     /// <summary>Ay özeti. month verilmezse içinde bulunulan ay.</summary>
     [HttpGet("payments/summary")]
