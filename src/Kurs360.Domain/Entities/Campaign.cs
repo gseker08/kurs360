@@ -15,6 +15,16 @@ public enum CampaignKind
     EmptySeat = 5
 }
 
+public enum CampaignStatus
+{
+    Disabled = 1,
+    Planned = 2,
+    Active = 3,
+    Ended = 4,
+    /// <summary>Kullanım hakkı (MaxUses) tükendi.</summary>
+    Exhausted = 5
+}
+
 public class Campaign : TenantEntity
 {
     public required string Name { get; set; }
@@ -30,6 +40,19 @@ public class Campaign : TenantEntity
 
     public bool IsActiveOn(DateOnly day) =>
         IsEnabled && day >= StartDate && (EndDate is null || day <= EndDate);
+
+    public CampaignStatus GetStatus(DateOnly today, int usedCount)
+    {
+        if (!IsEnabled) return CampaignStatus.Disabled;
+        if (today < StartDate) return CampaignStatus.Planned;
+        if (EndDate is not null && today > EndDate) return CampaignStatus.Ended;
+        if (MaxUses is not null && usedCount >= MaxUses) return CampaignStatus.Exhausted;
+        return CampaignStatus.Active;
+    }
+
+    /// <summary>Kampanya bugün, bu kurs için ve kullanım hakkı bitmeden geçerli mi?</summary>
+    public bool CanApply(Guid courseId, DateOnly today, int usedCount) =>
+        IsActiveOn(today) && AppliesTo(courseId) && (MaxUses is null || usedCount < MaxUses);
 
     public bool AppliesTo(Guid courseId) => CourseIds.Count == 0 || CourseIds.Contains(courseId);
 
