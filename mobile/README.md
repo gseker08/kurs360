@@ -32,7 +32,10 @@ Backend'i ayrı terminalde başlatın (`dotnet run --project src/Kurs360.Api`) v
 
 ## Bilinen sınırlar
 
-- Kurs, eğitmen ve sınıf tanımları Ayarlar > "Kurs, eğitmen ve sınıfları yönet" ekranından eklenir; düzenleme ve silme yok.
+- Öğrenci/veli ekleme, veli ve öğrenci giriş hesabı oluşturma (Ayarlar > Öğrenci ve veliler) ve yeni kayıt (ana sayfadaki "Yeni kayıt") ekranları vardır. Şifre sıfırlama/değiştirme yok.
+- Kurs, eğitmen ve sınıf tanımları Ayarlar > "Kurs, eğitmen ve sınıfları yönet" ekranından eklenir, düzenlenir ve (kullanımda değilse) silinir.
 - Kartla ödeme iyzico'nun sayfasını tarayıcıda açar (kurum ayarı açıksa); sonuç sunucuda işlenir, ekran dönüşte yenilenir. Backend'de iyzico anahtarları ve `PublicBaseUrl` tanımlı olmalı (kök README).
 - Tarih ve saat alanları metin girişi (`yyyy-aa-gg`, `ss:dd`); yerel tarih seçici sonraki iyileştirme.
 - Saatler kurumun yerel saati olarak gönderilir/okunur (saat dilimi bilgisi yok).
+
+- Tahsilat asistanında "WhatsApp ile hatırlat", takvimde "Veliye hatırlat" düğmeleri kurumda WhatsApp açıksa görünür; Meta şablon kurulumu kök README'de.

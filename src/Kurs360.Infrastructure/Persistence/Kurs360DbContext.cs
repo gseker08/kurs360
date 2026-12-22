@@ -22,6 +22,7 @@ public class Kurs360DbContext(DbContextOptions<Kurs360DbContext> options, ITenan
     public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<Campaign> Campaigns => Set<Campaign>();
     public DbSet<OnlinePaymentAttempt> OnlinePaymentAttempts => Set<OnlinePaymentAttempt>();
+    public DbSet<WhatsAppMessageLog> WhatsAppMessages => Set<WhatsAppMessageLog>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -85,6 +86,14 @@ public class Kurs360DbContext(DbContextOptions<Kurs360DbContext> options, ITenan
             e.HasMany(x => x.Payments).WithOne(x => x.Installment).HasForeignKey(x => x.InstallmentId);
         });
         b.Entity<Payment>().Property(x => x.Amount).HasPrecision(18, 2);
+        b.Entity<WhatsAppMessageLog>(e =>
+        {
+            e.HasIndex(x => new { x.InstitutionId, x.InstallmentId, x.CreatedAt });
+            e.HasIndex(x => new { x.InstitutionId, x.LessonSessionId });
+            e.Property(x => x.Phone).HasMaxLength(30);
+            e.Property(x => x.ProviderMessageId).HasMaxLength(200);
+            e.Property(x => x.Error).HasMaxLength(500);
+        });
         b.Entity<OnlinePaymentAttempt>(e =>
         {
             e.HasIndex(x => x.Token).IsUnique();
@@ -117,6 +126,7 @@ public class Kurs360DbContext(DbContextOptions<Kurs360DbContext> options, ITenan
         ApplyTenantFilter<Payment>(b);
         ApplyTenantFilter<Campaign>(b);
         ApplyTenantFilter<OnlinePaymentAttempt>(b);
+        ApplyTenantFilter<WhatsAppMessageLog>(b);
     }
 
     private void ApplyTenantFilter<T>(ModelBuilder b) where T : TenantEntity =>

@@ -43,6 +43,11 @@ export default function AdminHome() {
               <Kpi label="Doluluk" value={`%${d.occupancyPercent}`} />
             </View>
 
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <View style={{ flex: 1 }}><Button title="Yeni kayıt" onPress={() => router.push('/enroll')} /></View>
+              <View style={{ flex: 1 }}><Button variant="secondary" title="Öğrenci ve veliler" onPress={() => router.push('/people')} /></View>
+            </View>
+
             <SectionTitle action={<Pressable accessibilityRole="link" onPress={() => router.push('/calendar')}><Text style={styles.link}>Takvim</Text></Pressable>}>
               Bugünün dersleri
             </SectionTitle>

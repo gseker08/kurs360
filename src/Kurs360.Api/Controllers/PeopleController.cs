@@ -3,6 +3,7 @@ using Kurs360.Api.Contracts;
 using Kurs360.Domain.Entities;
 using Kurs360.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,11 +12,11 @@ namespace Kurs360.Api.Controllers;
 [ApiController]
 [Route("api")]
 [Authorize(Roles = $"{nameof(UserRole.Admin)},{nameof(UserRole.Staff)}")]
-public class PeopleController(Kurs360DbContext db, CurrentUser user) : ControllerBase
+public class PeopleController(Kurs360DbContext db, CurrentUser user, IPasswordHasher<AppUser> hasher) : ControllerBase
 {
     [HttpGet("guardians")]
     public async Task<List<GuardianDto>> Guardians(CancellationToken ct) =>
-        await db.Guardians.AsNoTracking().OrderBy(x => x.FullName).Select(x => new GuardianDto(x.Id, x.FullName, x.Phone, x.Email)).ToListAsync(ct);
+        await db.Guardians.AsNoTracking().OrderBy(x => x.FullName).Select(x => new GuardianDto(x.Id, x.FullName, x.Phone, x.Email, db.Users.Any(u => u.GuardianId == x.Id))).ToListAsync(ct);
 
     [HttpPost("guardians")]
     public async Task<GuardianDto> CreateGuardian(SaveGuardianRequest req, CancellationToken ct)
@@ -29,7 +30,7 @@ public class PeopleController(Kurs360DbContext db, CurrentUser user) : Controlle
     [HttpGet("students")]
     public async Task<List<StudentDto>> Students(CancellationToken ct) =>
         await db.Students.AsNoTracking().OrderBy(x => x.FullName)
-            .Select(x => new StudentDto(x.Id, x.FullName, x.BirthDate, x.Phone, x.GuardianId, x.Guardian!.FullName)).ToListAsync(ct);
+            .Select(x => new StudentDto(x.Id, x.FullName, x.BirthDate, x.Phone, x.GuardianId, x.Guardian!.FullName, db.Users.Any(u => u.StudentId == x.Id))).ToListAsync(ct);
 
     [HttpPost("students")]
     public async Task<ActionResult<StudentDto>> CreateStudent(SaveStudentRequest req, CancellationToken ct)
@@ -49,5 +50,43 @@ public class PeopleController(Kurs360DbContext db, CurrentUser user) : Controlle
         db.Students.Add(e);
         await db.SaveChangesAsync(ct);
         return new StudentDto(e.Id, e.FullName, e.BirthDate, e.Phone, e.GuardianId, guardianName);
+    }
+
+    /// <summary>Velinin mobil uygulamaya giriş yapabileceği hesabı oluşturur (kurumun veli erişimi ayrıca açık olmalı).</summary>
+    [HttpPost("guardians/{id:guid}/account")]
+    public async Task<ActionResult<AccountDto>> CreateGuardianAccount(Guid id, CreateAccountRequest req, CancellationToken ct)
+    {
+        var g = await db.Guardians.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id, ct);
+        if (g is null) return NotFound();
+        if (await db.Users.AnyAsync(u => u.GuardianId == id, ct))
+            return Conflict(new { error = "account_exists", message = "Bu veli için zaten hesap var." });
+        return await CreateAccountAsync(g.FullName, req, UserRole.Guardian, guardianId: id, studentId: null, ct);
+    }
+
+    /// <summary>Öğrencinin kendi giriş hesabını oluşturur.</summary>
+    [HttpPost("students/{id:guid}/account")]
+    public async Task<ActionResult<AccountDto>> CreateStudentAccount(Guid id, CreateAccountRequest req, CancellationToken ct)
+    {
+        var s = await db.Students.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id, ct);
+        if (s is null) return NotFound();
+        if (await db.Users.AnyAsync(u => u.StudentId == id, ct))
+            return Conflict(new { error = "account_exists", message = "Bu öğrenci için zaten hesap var." });
+        return await CreateAccountAsync(s.FullName, req, UserRole.Student, guardianId: null, studentId: id, ct);
+    }
+
+    private async Task<ActionResult<AccountDto>> CreateAccountAsync(string fullName, CreateAccountRequest req, UserRole role, Guid? guardianId, Guid? studentId, CancellationToken ct)
+    {
+        var email = req.Email.Trim().ToLowerInvariant();
+        if (await db.Users.IgnoreQueryFilters().AnyAsync(u => u.Email == email, ct))
+            return Conflict(new { error = "email_taken", message = "Bu e-posta zaten kayıtlı." });
+        var account = new AppUser
+        {
+            InstitutionId = user.InstitutionId!.Value, Email = email, FullName = fullName, Role = role,
+            GuardianId = guardianId, StudentId = studentId
+        };
+        account.PasswordHash = hasher.HashPassword(account, req.Password);
+        db.Users.Add(account);
+        await db.SaveChangesAsync(ct);
+        return new AccountDto(account.Id, account.Email, role.ToString());
     }
 }

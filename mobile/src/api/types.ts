@@ -35,6 +35,21 @@ export interface SaveCourseRequest {
 
 export interface StartOnlinePaymentResponse { attemptId: string; paymentPageUrl: string; amount: number }
 
+export interface ReminderResult { sent: number; failed: number; skipped: number; error: string | null }
+
+export interface MakeUpRequest { startsAt: string; classroomId: string | null; instructorId: string | null }
+
+export interface Guardian { id: string; fullName: string; phone: string; email: string | null; hasAccount: boolean }
+export interface Student { id: string; fullName: string; birthDate: string | null; phone: string | null; guardianId: string | null; guardianName: string | null; hasAccount: boolean }
+export interface SaveGuardianRequest { fullName: string; phone: string; email: string | null }
+export interface SaveStudentRequest { fullName: string; birthDate: string | null; phone: string | null; guardianId: string | null }
+export interface CreateAccountRequest { email: string; password: string }
+export interface EnrollRequest { studentId: string; courseId: string; campaignId: string | null; installmentCount: number; firstDueDate: string }
+export interface Enrollment {
+  id: string; studentName: string; courseName: string; campaignName: string | null;
+  listPrice: number; discountAmount: number; netPrice: number; installments: Installment[];
+}
+
 export type SessionStatus = 'Planned' | 'Completed' | 'Cancelled';
 
 export interface LessonSession {

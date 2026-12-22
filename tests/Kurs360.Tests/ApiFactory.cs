@@ -1,3 +1,4 @@
+using Kurs360.Api.Messaging;
 using Kurs360.Api.Payments;
 using Kurs360.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
@@ -12,6 +13,7 @@ namespace Kurs360.Tests;
 public class ApiFactory : WebApplicationFactory<Program>
 {
     public FakePaymentGateway Gateway { get; } = new();
+    public FakeWhatsAppGateway WhatsApp { get; } = new();
 
     private readonly SqliteConnection _connection = new("DataSource=:memory:");
 
@@ -21,6 +23,8 @@ public class ApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("Jwt:Key", "test-key-0123456789abcdef0123456789abcdef");
         builder.ConfigureServices(services =>
         {
+            services.RemoveAll<IWhatsAppGateway>();
+            services.AddSingleton<IWhatsAppGateway>(WhatsApp);
             services.RemoveAll<IPaymentGateway>();
             services.AddSingleton<IPaymentGateway>(Gateway);
             services.RemoveAll<DbContextOptions<Kurs360DbContext>>();
@@ -73,5 +77,20 @@ public class FakePaymentGateway : IPaymentGateway
         RetrieveCalls++;
         var req = _byToken[token];
         return Task.FromResult(OnRetrieve?.Invoke(req) ?? new CheckoutResult(true, req.Amount, req.ConversationId, null));
+    }
+}
+
+public class FakeWhatsAppGateway : IWhatsAppGateway
+{
+    public bool IsConfigured { get; set; } = true;
+    public string PaymentTemplate => "odeme_hatirlatma";
+    public string LessonTemplate => "ders_hatirlatma";
+    public bool Succeeds { get; set; } = true;
+    public List<(string To, string Template, string[] Parameters)> Sent { get; } = [];
+
+    public Task<WhatsAppSendResult> SendTemplateAsync(string toNumber, string template, IReadOnlyList<string> bodyParameters, CancellationToken ct)
+    {
+        Sent.Add((toNumber, template, bodyParameters.ToArray()));
+        return Task.FromResult(Succeeds ? new WhatsAppSendResult(true, "wamid.TEST", null) : new WhatsAppSendResult(false, null, "Şablon onaylı değil."));
     }
 }

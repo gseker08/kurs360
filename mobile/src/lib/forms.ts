@@ -1,4 +1,4 @@
-import type { Course, SaveClassroomRequest, SaveCourseRequest, SaveInstructorRequest, CampaignKind, CreateSessionsRequest, DayOfWeekName, DiscountType, SaveCampaignRequest } from '@/api/types';
+import type { CreateAccountRequest, EnrollRequest, MakeUpRequest, SaveGuardianRequest, SaveStudentRequest, Course, SaveClassroomRequest, SaveCourseRequest, SaveInstructorRequest, CampaignKind, CreateSessionsRequest, DayOfWeekName, DiscountType, SaveCampaignRequest } from '@/api/types';
 import { parseAmount } from './format';
 import { addDays, combineDateTime, isValidDateInput, isValidTimeInput, parseDateOnly } from './dates';
 
@@ -121,4 +121,56 @@ export function buildCourseRequest(v: CourseFormValues): { request?: SaveCourseR
     errors,
     request: { name: v.name.trim(), courseTypeId: v.courseTypeId, kind: v.kind, price: price as number, capacity, startDate: v.startDate, endDate: endText || null },
   };
+}
+
+export interface MakeUpFormValues { date: string; time: string }
+export function buildMakeUpRequest(v: MakeUpFormValues, classroomId: string | null): { request?: MakeUpRequest; errors: FormErrors<MakeUpFormValues> } {
+  const errors: FormErrors<MakeUpFormValues> = {};
+  if (!isValidDateInput(v.date)) errors.date = 'Tarihi yyyy-aa-gg biçiminde yazın (örn. 2026-12-07).';
+  if (!isValidTimeInput(v.time)) errors.time = 'Saati ss:dd biçiminde yazın (örn. 09:30).';
+  if (Object.keys(errors).length) return { errors };
+  return { errors, request: { startsAt: combineDateTime(v.date, v.time), classroomId, instructorId: null } };
+}
+
+const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+const MOBILE = /^[+\d][\d\s()-]{6,}$/;
+
+export interface GuardianFormValues { fullName: string; phone: string; email: string }
+export function buildGuardianRequest(v: GuardianFormValues): { request?: SaveGuardianRequest; errors: FormErrors<GuardianFormValues> } {
+  const errors: FormErrors<GuardianFormValues> = {};
+  if (!v.fullName.trim()) errors.fullName = 'Ad soyad girin.';
+  if (!MOBILE.test(v.phone.trim()) || v.phone.trim().length > 30) errors.phone = 'Geçerli bir cep telefonu girin (örn. 0555 111 22 33).';
+  if (v.email.trim() && !EMAIL.test(v.email.trim())) errors.email = 'Geçerli bir e-posta girin.';
+  if (Object.keys(errors).length) return { errors };
+  return { errors, request: { fullName: v.fullName.trim(), phone: v.phone.trim(), email: v.email.trim() || null } };
+}
+
+export interface StudentFormValues { fullName: string; phone: string; guardianId: string }
+export function buildStudentRequest(v: StudentFormValues): { request?: SaveStudentRequest; errors: FormErrors<StudentFormValues> } {
+  const errors: FormErrors<StudentFormValues> = {};
+  if (!v.fullName.trim()) errors.fullName = 'Ad soyad girin.';
+  if (v.phone.trim() && !MOBILE.test(v.phone.trim())) errors.phone = 'Geçerli bir telefon girin.';
+  if (Object.keys(errors).length) return { errors };
+  return { errors, request: { fullName: v.fullName.trim(), birthDate: null, phone: v.phone.trim() || null, guardianId: v.guardianId || null } };
+}
+
+export interface AccountFormValues { email: string; password: string }
+export function buildAccountRequest(v: AccountFormValues): { request?: CreateAccountRequest; errors: FormErrors<AccountFormValues> } {
+  const errors: FormErrors<AccountFormValues> = {};
+  if (!EMAIL.test(v.email.trim())) errors.email = 'Geçerli bir e-posta girin.';
+  if (v.password.length < 8) errors.password = 'Şifre en az 8 karakter olmalı.';
+  if (Object.keys(errors).length) return { errors };
+  return { errors, request: { email: v.email.trim(), password: v.password } };
+}
+
+export interface EnrollFormValues { studentId: string; courseId: string; campaignId: string; installments: string; firstDue: string }
+export function buildEnrollRequest(v: EnrollFormValues): { request?: EnrollRequest; errors: FormErrors<EnrollFormValues> } {
+  const errors: FormErrors<EnrollFormValues> = {};
+  if (!v.studentId) errors.studentId = 'Öğrenci seçin.';
+  if (!v.courseId) errors.courseId = 'Kurs seçin.';
+  const count = Number(v.installments);
+  if (!/^\d+$/.test(v.installments.trim()) || count < 1 || count > 36) errors.installments = 'Taksit sayısı 1 ile 36 arasında olmalı.';
+  if (!isValidDateInput(v.firstDue)) errors.firstDue = 'İlk taksit tarihini yyyy-aa-gg biçiminde yazın.';
+  if (Object.keys(errors).length) return { errors };
+  return { errors, request: { studentId: v.studentId, courseId: v.courseId, campaignId: v.campaignId || null, installmentCount: count, firstDueDate: v.firstDue } };
 }

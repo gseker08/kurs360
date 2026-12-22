@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using System.Text;
 using Kurs360.Api.Auth;
 using Kurs360.Infrastructure;
@@ -16,6 +17,8 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<TokenService>();
 builder.Services.Configure<Kurs360.Api.Payments.IyzicoOptions>(builder.Configuration.GetSection("Iyzico"));
 builder.Services.AddSingleton<Kurs360.Api.Payments.IPaymentGateway, Kurs360.Api.Payments.IyzicoGateway>();
+builder.Services.Configure<Kurs360.Api.Messaging.WhatsAppOptions>(builder.Configuration.GetSection("WhatsApp"));
+builder.Services.AddHttpClient<Kurs360.Api.Messaging.IWhatsAppGateway, Kurs360.Api.Messaging.WhatsAppCloudGateway>();
 
 var jwtSection = builder.Configuration.GetSection(JwtOptions.Section);
 builder.Services.Configure<JwtOptions>(jwtSection);
@@ -59,6 +62,10 @@ if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
+
+    // Geliştirmede veritabanı ilk çalıştırmada kendiliğinden oluşur/güncellenir (üretimde migration elle uygulanır).
+    using var scope = app.Services.CreateScope();
+    scope.ServiceProvider.GetRequiredService<Kurs360.Infrastructure.Persistence.Kurs360DbContext>().Database.Migrate();
 }
 
 app.UseHttpsRedirection();
