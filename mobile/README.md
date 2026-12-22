@@ -27,12 +27,12 @@ Backend'i ayrı terminalde başlatın (`dotnet run --project src/Kurs360.Api`) v
 
 ## Ekranlar
 
-- **Yönetici ve personel:** ana sayfa (bugünün dersleri, tahsilat asistanı, aktif kampanya), takvim (hafta görünümü, ders ekleme, çakışma uyarısı ve boş sınıf önerisi, iptal), ödemeler (ay özeti, riske göre geciken liste, tahsilat girişi), kampanyalar (öneri, aktif kampanyalar ve etki, yeni kampanya), kurum ayarları (modül anahtarları, kurs türleri, çıkış).
+- **Yönetici ve personel:** ana sayfa (bugünün dersleri, tahsilat asistanı, aktif kampanya), takvim (hafta görünümü, ders ekleme, çakışma uyarısı ve boş sınıf önerisi, iptal), ödemeler (ay özeti, riske göre geciken liste, tahsilat girişi), kampanyalar (öneri, aktif kampanyalar ve etki, yeni kampanya), kurum ayarları (modül anahtarları, kurs türleri, kurs/eğitmen/sınıf ekleme, çıkış).
 - **Veli ve öğrenci:** ana sayfa (sıradaki ders, ödeme durumu, kampanya), takvim, ödemeler. Kurum veli erişimini kapatırsa giriş ve açık oturumlar `403` ile reddedilir.
 
 ## Bilinen sınırlar
 
-- Kurs, eğitmen ve sınıf tanımlama ekranı yok; şimdilik API üzerinden eklenir.
+- Kurs, eğitmen ve sınıf tanımları Ayarlar > "Kurs, eğitmen ve sınıfları yönet" ekranından eklenir; düzenleme ve silme yok.
 - Kartla online ödeme yok (ödeme sağlayıcısı hesabı gerekir); veli ekranında ödeme için kurumla iletişime geçmesi söylenir.
 - Tarih ve saat alanları metin girişi (`yyyy-aa-gg`, `ss:dd`); yerel tarih seçici sonraki iyileştirme.
 - Saatler kurumun yerel saati olarak gönderilir/okunur (saat dilimi bilgisi yok).

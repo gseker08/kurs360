@@ -87,3 +87,29 @@ describe('session helpers', () => {
     expect(isStaffRole('Guardian') || isParentRole('Admin') || isStaffRole(undefined)).toBe(false);
   });
 });
+
+import { buildClassroomRequest, buildCourseRequest, buildInstructorRequest } from '@/lib/forms';
+
+describe('catalog forms', () => {
+  it('validates classrooms', () => {
+    expect(buildClassroomRequest({ name: ' ', capacity: '0' }).errors).toEqual({ name: 'Sınıf adı girin.', capacity: 'Kapasite 1 ile 10000 arasında bir sayı olmalı.' });
+    expect(buildClassroomRequest({ name: ' Sınıf 4 ', capacity: '12' }).request).toEqual({ name: 'Sınıf 4', capacity: 12 });
+  });
+
+  it('validates instructors and turns blank optionals into null', () => {
+    expect(buildInstructorRequest({ fullName: 'Elif Kaya', phone: '', email: '' }).request).toEqual({ fullName: 'Elif Kaya', phone: null, email: null });
+    const bad = buildInstructorRequest({ fullName: '', phone: 'abc', email: 'x@' });
+    expect(Object.keys(bad.errors).sort()).toEqual(['email', 'fullName', 'phone']);
+    expect(buildInstructorRequest({ fullName: 'A', phone: '0532 111 22 33', email: 'a@b.co' }).request?.phone).toBe('0532 111 22 33');
+  });
+
+  const course = { name: 'İngilizce B1', courseTypeId: 't1', kind: 'Group' as const, price: '4.800,50', capacity: '12', startDate: '2026-12-07', endDate: '' };
+  it('builds a course request with Turkish price input and optional end date', () => {
+    expect(buildCourseRequest(course).request).toEqual({ name: 'İngilizce B1', courseTypeId: 't1', kind: 'Group', price: 4800.5, capacity: 12, startDate: '2026-12-07', endDate: null });
+  });
+  it('rejects a missing type, bad price and an end date before the start', () => {
+    const r = buildCourseRequest({ ...course, courseTypeId: '', price: 'abc', endDate: '2026-12-01' });
+    expect(Object.keys(r.errors).sort()).toEqual(['courseTypeId', 'endDate', 'price']);
+    expect(r.request).toBeUndefined();
+  });
+});

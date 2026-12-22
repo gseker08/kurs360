@@ -20,6 +20,7 @@ function Routes() {
       <Stack.Protected guard={signedIn && isStaff}>
         <Stack.Screen name="(admin)" />
         <Stack.Screen name="settings" options={{ headerShown: true, title: 'Kurum ayarları', headerTintColor: colors.text }} />
+        <Stack.Screen name="catalog" options={{ headerShown: true, title: 'Kurs, eğitmen, sınıf', headerTintColor: colors.text }} />
         <Stack.Screen name="new-session" options={{ ...modal, title: 'Ders ekle' }} />
         <Stack.Screen name="record-payment" options={{ ...modal, title: 'Tahsilat gir' }} />
       </Stack.Protected>
