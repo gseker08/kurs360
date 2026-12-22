@@ -3,7 +3,7 @@
 Kurs ve eğitim merkezlerinin ders takvimini, taksitli ödemelerini ve kampanyalarını tek yerden yönettiği mobil uygulama.
 
 - **Backend:** ASP.NET Core 8 Web API, EF Core 8, SQL Server
-- **Mobil:** React Native (TypeScript), sonraki adımda eklenecek
+- **Mobil:** React Native (Expo, TypeScript), bkz. [`mobile/`](mobile/README.md)
 - **Analiz ve ekran taslakları:** proje thread'inde paylaşıldı
 
 ## Proje yapısı
@@ -13,6 +13,7 @@ Kurs ve eğitim merkezlerinin ders takvimini, taksitli ödemelerini ve kampanyal
 | `src/Kurs360.Domain` | Varlıklar (kurum, kurs, ders oturumu, kayıt, taksit, ödeme, kampanya) ve iş kuralları (`InstallmentPlanner`, `ScheduleConflictChecker`, kampanya indirim hesabı) |
 | `src/Kurs360.Infrastructure` | `Kurs360DbContext`, kurum bazlı query filter, migration'lar |
 | `src/Kurs360.Api` | JWT giriş, roller, kurum modül ayarları, kurs türleri |
+| `mobile` | React Native uygulaması (Expo Router) |
 | `tests/Kurs360.Tests` | Domain birim testleri ve SQLite ile API entegrasyon testleri |
 
 ## Çalıştırma

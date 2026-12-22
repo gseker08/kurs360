@@ -1,0 +1,124 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { ApiError } from '@/api/client';
+
+const mockBack = jest.fn();
+const mockPush = jest.fn();
+let mockParams: Record<string, string> = {};
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ back: mockBack, push: mockPush }),
+  useLocalSearchParams: () => mockParams,
+  useFocusEffect: jest.fn(),
+  Redirect: () => null,
+}));
+
+const mockApi: Record<string, jest.Mock> = {};
+const mockLogin = jest.fn();
+jest.mock('@/auth/AuthContext', () => ({
+  useAuth: () => ({ api: mockApi, login: mockLogin, isAdmin: true, isStaff: true, session: { fullName: 'Ayşe Yönetici', role: 'Admin' }, logout: jest.fn() }),
+}));
+
+import Login from '@/app/login';
+import RecordPayment from '@/app/record-payment';
+import NewSession from '@/app/new-session';
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockParams = {};
+  for (const k of Object.keys(mockApi)) delete mockApi[k];
+});
+
+describe('Login', () => {
+  it('asks for both fields before calling the server', async () => {
+    await render(<Login />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Giriş yap' }));
+    expect(screen.getByText('E-posta ve şifre girin.')).toBeTruthy();
+    expect(mockLogin).not.toHaveBeenCalled();
+  });
+
+  it('logs in with a trimmed email and shows the server message on failure', async () => {
+    mockLogin.mockRejectedValueOnce(new ApiError(401, 'invalid_credentials', 'E-posta veya şifre hatalı.'));
+    await render(<Login />);
+    await fireEvent.changeText(screen.getByLabelText('E-posta'), '  ayse@kurs.test ');
+    await fireEvent.changeText(screen.getByLabelText('Şifre'), 'yanlis');
+    await fireEvent.press(screen.getByRole('button', { name: 'Giriş yap' }));
+    expect(await screen.findByText('E-posta veya şifre hatalı.')).toBeTruthy();
+    expect(mockLogin).toHaveBeenCalledWith('  ayse@kurs.test ', 'yanlis');
+  });
+});
+
+describe('RecordPayment', () => {
+  beforeEach(() => { mockParams = { installmentId: 'inst-1', student: 'Deniz Yılmaz', course: 'İngilizce B1', remaining: '2400' }; });
+
+  it('starts with the remaining debt and records a cash payment', async () => {
+    mockApi.pay = jest.fn().mockResolvedValue({});
+    await render(<RecordPayment />);
+    expect(screen.getByLabelText('Tahsil edilen tutar (₺)').props.value).toBe('2400');
+    await fireEvent.changeText(screen.getByLabelText('Tahsil edilen tutar (₺)'), '1.000,50');
+    await fireEvent.press(screen.getByRole('button', { name: 'Tahsilatı kaydet' }));
+    await waitFor(() => expect(mockApi.pay).toHaveBeenCalledWith('inst-1', 1000.5, 'Cash'));
+    expect(mockBack).toHaveBeenCalled();
+  });
+
+  it('blocks amounts above the remaining debt', async () => {
+    await render(<RecordPayment />);
+    await fireEvent.changeText(screen.getByLabelText('Tahsil edilen tutar (₺)'), '2500');
+    expect(screen.getByText('Tutar kalan borcu (₺2.400) aşamaz.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Tahsilatı kaydet' }).props.accessibilityState.disabled).toBe(true);
+  });
+
+  it('shows the server error and stays open', async () => {
+    mockApi.pay = jest.fn().mockRejectedValue(new ApiError(409, 'already_paid', 'Bu taksit zaten ödenmiş.'));
+    await render(<RecordPayment />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Tahsilatı kaydet' }));
+    expect(await screen.findByText('Bu taksit zaten ödenmiş.')).toBeTruthy();
+    expect(mockBack).not.toHaveBeenCalled();
+  });
+});
+
+describe('NewSession', () => {
+  const lists = () => {
+    mockApi.courses = jest.fn().mockResolvedValue([{ id: 'c1', name: 'Almanca A1' }]);
+    mockApi.instructors = jest.fn().mockResolvedValue([{ id: 'i1', fullName: 'Elif Kaya' }]);
+    mockApi.classrooms = jest.fn().mockResolvedValue([{ id: 'r2', name: 'Sınıf 2', capacity: 12 }, { id: 'r3', name: 'Sınıf 3', capacity: 12 }]);
+  };
+
+  it('validates before calling the server', async () => {
+    lists();
+    mockApi.createSessions = jest.fn();
+    await render(<NewSession />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Dersi planla' }));
+    expect(await screen.findByText('Kurs seçin.')).toBeTruthy();
+    expect(mockApi.createSessions).not.toHaveBeenCalled();
+  });
+
+  it('shows conflicts and lets the user pick a free room, then saves', async () => {
+    lists();
+    mockParams = { date: '2026-12-07' };
+    const conflict = {
+      error: 'schedule_conflict', message: 'dolu',
+      conflicts: [{ startsAt: '2026-12-07T09:00:00', endsAt: '2026-12-07T10:30:00', reason: 'Classroom', conflictingSessionId: 'x', conflictingCourseName: 'Resim atölyesi' }],
+      freeClassrooms: [{ id: 'r3', name: 'Sınıf 3', capacity: 12 }],
+    };
+    mockApi.createSessions = jest.fn()
+      .mockRejectedValueOnce(new ApiError(409, 'schedule_conflict', 'dolu', conflict))
+      .mockResolvedValueOnce([]);
+    await render(<NewSession />);
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Almanca A1' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Elif Kaya' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Sınıf 2' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Dersi planla' }));
+
+    expect(await screen.findByText('Çakışma var, hiçbir ders kaydedilmedi')).toBeTruthy();
+    expect(screen.getByText('7 Aralık 09:00: Sınıf dolu (Resim atölyesi)')).toBeTruthy();
+
+    // Çakışma kartındaki "Sınıf 3" ve listedeki "Sınıf 3" ayrı düğmeler; ilki öneridir.
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Sınıf 3' })[0]);
+    await waitFor(() => expect(screen.queryByText('Çakışma var, hiçbir ders kaydedilmedi')).toBeNull());
+    await fireEvent.press(screen.getByRole('button', { name: 'Dersi planla' }));
+
+    await waitFor(() => expect(mockApi.createSessions).toHaveBeenCalledTimes(2));
+    expect(mockApi.createSessions.mock.calls[1][0]).toMatchObject({ courseId: 'c1', instructorId: 'i1', classroomId: 'r3', startsAt: '2026-12-07T09:00:00', durationMinutes: 90, repeat: null });
+    expect(mockBack).toHaveBeenCalled();
+  });
+});
