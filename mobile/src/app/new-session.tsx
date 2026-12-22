@@ -57,9 +57,10 @@ export default function NewSession() {
         {({ courses, instructors, classrooms }) => (
           <>
             {courses.length === 0 || instructors.length === 0 || classrooms.length === 0 ? (
-              <Card tone="warn"><Text style={{ color: '#7C2D12', fontSize: 13 }}>
-                Ders planlamak için önce en az bir kurs, eğitmen ve sınıf tanımlı olmalı. Şimdilik bunlar API üzerinden eklenir (Swagger: /swagger).
-              </Text></Card>
+              <Card tone="warn">
+                <Text style={{ color: '#7C2D12', fontSize: 13 }}>Ders planlamak için önce en az bir kurs, eğitmen ve sınıf tanımlı olmalı.</Text>
+                <Button small variant="secondary" title="Tanımlara git" onPress={() => router.push('/catalog')} />
+              </Card>
             ) : null}
             <Picker label="Kurs" error={errors.courseId} items={courses.map((c) => ({ id: c.id, name: c.name }))} value={v.courseId} onChange={(id) => set('courseId', id)} />
             <Picker label="Eğitmen" error={errors.instructorId} items={instructors.map((i) => ({ id: i.id, name: i.fullName }))} value={v.instructorId} onChange={(id) => set('instructorId', id)} />

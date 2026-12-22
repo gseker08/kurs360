@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Switch, Text, View } from 'react-native';
 import { useAuth } from '@/auth/AuthContext';
@@ -14,6 +15,7 @@ const TOGGLES: { key: keyof InstitutionSettings; title: string; hint: string }[]
 ];
 
 export default function Settings() {
+  const router = useRouter();
   const { api, isAdmin, logout, session } = useAuth();
   const q = useQuery(async () => {
     const [settings, types] = await Promise.all([api.settings(), api.courseTypes()]);
@@ -55,6 +57,9 @@ export default function Settings() {
                 ))}
                 {!isAdmin ? <Text style={styles.meta}>Ayarları yalnızca yönetici değiştirebilir.</Text> : null}
               </Card>
+
+              <SectionTitle>Tanımlar</SectionTitle>
+              <Button variant="secondary" title="Kurs, eğitmen ve sınıfları yönet" onPress={() => router.push('/catalog')} />
 
               <SectionTitle>Kurs türleri</SectionTitle>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

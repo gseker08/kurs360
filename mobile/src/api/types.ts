@@ -27,6 +27,12 @@ export interface Course {
   kind: 'Group' | 'Individual' | 'Workshop'; price: number; capacity: number; startDate: string; endDate: string | null;
 }
 
+export interface SaveClassroomRequest { name: string; capacity: number }
+export interface SaveInstructorRequest { fullName: string; phone: string | null; email: string | null }
+export interface SaveCourseRequest {
+  name: string; courseTypeId: string; kind: Course['kind']; price: number; capacity: number; startDate: string; endDate: string | null;
+}
+
 export type SessionStatus = 'Planned' | 'Completed' | 'Cancelled';
 
 export interface LessonSession {
