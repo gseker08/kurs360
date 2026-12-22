@@ -6,6 +6,7 @@ import type { LessonSession } from '@/api/types';
 import { Async, Button, Card, Empty, ErrorBanner, Header, Pill, Screen } from '@/components/ui';
 import { groupByDay } from '@/lib/calendar';
 import { DAYS_SHORT, MONTHS, addDays, formatDayLong, formatTime, isSameDay, startOfWeek, toDateString, toLocalDateTimeString, weekDays } from '@/lib/dates';
+import { reminderSummary } from '@/lib/contact';
 import { describeError, useQuery } from '@/lib/useQuery';
 import { colors } from '@/theme';
 
@@ -22,6 +23,20 @@ export function WeekCalendar({ canManage }: { canManage: boolean }) {
     () => api.sessions(toLocalDateTimeString(weekStart), toLocalDateTimeString(addDays(weekStart, 7))),
     [key],
   );
+
+  const settings = useQuery(async () => (canManage ? (await api.settings()).whatsAppNotificationsEnabled : false), [canManage]);
+  const whatsApp = settings.data === true;
+  const remind = (s: LessonSession) => {
+    Alert.alert('Ders hatırlatması', `${s.courseName} · ${formatTime(s.startsAt)} dersi için kayıtlı öğrencilerin velilerine WhatsApp mesajı gönderilsin mi?`, [
+      { text: 'Vazgeç', style: 'cancel' },
+      {
+        text: 'Gönder',
+        onPress: async () => {
+          try { setActionError(null); Alert.alert('WhatsApp', reminderSummary(await api.sendLessonReminder(s.id))); } catch (e) { setActionError(describeError(e)); }
+        },
+      },
+    ]);
+  };
 
   const cancel = (s: LessonSession) => {
     Alert.alert('Dersi iptal et', `${s.courseName} · ${formatTime(s.startsAt)} dersi iptal edilsin mi? Sınıf ve saat boşalır.`, [
@@ -83,6 +98,7 @@ export function WeekCalendar({ canManage }: { canManage: boolean }) {
                       </View>
                       {cancelled ? <Pill tone="bad" label="İptal" /> : s.makeUpForSessionId ? <Pill tone="info" label="Telafi" /> : null}
                     </View>
+ {canManage && whatsApp && s.status === 'Planned' ? <Button small variant="secondary" title="Veliye hatırlat" onPress={() => remind(s)} /> : null}
                     {canManage && s.status === 'Planned' ? <Button small variant="danger" title="Dersi iptal et" onPress={() => cancel(s)} /> : null}
                   </Card>
                 );

@@ -1,10 +1,12 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useAuth } from '@/auth/AuthContext';
-import { Async, Card, Empty, Header, Pill, Screen, SectionTitle } from '@/components/ui';
+import { Async, Button, Card, Empty, ErrorBanner, Header, Pill, Screen, SectionTitle } from '@/components/ui';
 import { formatDayMonth } from '@/lib/dates';
 import { RISK_LABEL, formatTry, initialOf } from '@/lib/format';
-import { useQuery } from '@/lib/useQuery';
+import { reminderSummary } from '@/lib/contact';
+import { describeError, useQuery } from '@/lib/useQuery';
 import { colors } from '@/theme';
 
 const riskTone = { High: 'bad', Medium: 'warn', Low: 'info' } as const;
@@ -13,15 +15,22 @@ export default function Payments() {
   const { api } = useAuth();
   const router = useRouter();
   const q = useQuery(async () => {
-    const [summary, overdue] = await Promise.all([api.paymentSummary(), api.overdue()]);
-    return { summary, overdue };
+    const [summary, overdue, settings] = await Promise.all([api.paymentSummary(), api.overdue(), api.settings()]);
+    return { summary, overdue, whatsApp: settings.whatsAppNotificationsEnabled };
   }, []);
+  const [sendingId, setSendingId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const remind = async (installmentId: string) => {
+    setSendingId(installmentId); setError(null);
+    try { Alert.alert('WhatsApp', reminderSummary(await api.sendPaymentReminder(installmentId))); } catch (e) { setError(describeError(e)); } finally { setSendingId(null); }
+  };
 
   return (
     <Screen refreshing={q.refreshing} onRefresh={q.refresh}>
       <Header title="Ödemeler" />
       <Async q={q}>
-        {({ summary, overdue }) => {
+        {({ summary, overdue, whatsApp }) => {
           const pct = summary.expected > 0 ? Math.min(100, Math.round((summary.collected / summary.expected) * 100)) : 0;
           return (
             <>
@@ -41,10 +50,12 @@ export default function Payments() {
                 </View>
               </Card>
 
+              {error ? <ErrorBanner message={error} /> : null}
               <SectionTitle action={<Text style={styles.meta}>Riske göre</Text>}>Geciken ödemeler</SectionTitle>
               <Card>
                 {overdue.length === 0 ? <Empty>Geciken ödeme yok.</Empty> : overdue.map((o) => (
-                  <Pressable key={o.installmentId} accessibilityRole="button" accessibilityLabel={`${o.studentName} tahsilat gir`}
+                  <View key={o.installmentId} style={{ gap: 6 }}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={`${o.studentName} tahsilat gir`}
                     onPress={() => router.push({ pathname: '/record-payment', params: { installmentId: o.installmentId, student: o.studentName, course: o.courseName, remaining: String(o.remaining) } })}
                     style={styles.row}>
                     <View style={styles.avatar}><Text style={styles.avatarText}>{initialOf(o.studentName)}</Text></View>
@@ -57,6 +68,8 @@ export default function Payments() {
                       <Pill tone={riskTone[o.risk]} label={RISK_LABEL[o.risk]} />
                     </View>
                   </Pressable>
+                  {whatsApp ? <Button small variant="secondary" title="WhatsApp ile hatırlat" loading={sendingId === o.installmentId} onPress={() => { void remind(o.installmentId); }} /> : null}
+                  </View>
                 ))}
               </Card>
             </>

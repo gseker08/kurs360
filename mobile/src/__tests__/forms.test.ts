@@ -113,3 +113,14 @@ describe('catalog forms', () => {
     expect(r.request).toBeUndefined();
   });
 });
+
+import { reminderSummary } from '@/lib/contact';
+
+describe('reminderSummary', () => {
+  it('describes sent, failed and skipped counts', () => {
+    expect(reminderSummary({ sent: 2, failed: 0, skipped: 1, error: null })).toBe(
+      '2 veliye WhatsApp mesajı gönderildi. 1 kişi atlandı (geçerli cep telefonu yok ya da zaten gönderilmiş).');
+    expect(reminderSummary({ sent: 0, failed: 1, skipped: 0, error: 'Şablon onaylı değil.' })).toBe('1 mesaj gönderilemedi (Şablon onaylı değil.).');
+    expect(reminderSummary({ sent: 0, failed: 0, skipped: 0, error: null })).toBe('Gönderilecek kimse bulunamadı.');
+  });
+});

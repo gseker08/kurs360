@@ -16,6 +16,8 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<TokenService>();
 builder.Services.Configure<Kurs360.Api.Payments.IyzicoOptions>(builder.Configuration.GetSection("Iyzico"));
 builder.Services.AddSingleton<Kurs360.Api.Payments.IPaymentGateway, Kurs360.Api.Payments.IyzicoGateway>();
+builder.Services.Configure<Kurs360.Api.Messaging.WhatsAppOptions>(builder.Configuration.GetSection("WhatsApp"));
+builder.Services.AddHttpClient<Kurs360.Api.Messaging.IWhatsAppGateway, Kurs360.Api.Messaging.WhatsAppCloudGateway>();
 
 var jwtSection = builder.Configuration.GetSection(JwtOptions.Section);
 builder.Services.Configure<JwtOptions>(jwtSection);

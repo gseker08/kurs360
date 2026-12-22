@@ -59,6 +59,8 @@ Sınıf ya da eğitmen çakışmasında istek `409` döner, hiçbir ders kaydedi
 | `GET /api/enrollments/{id}` | Kayıt ve taksit planı |
 | `POST /api/installments/{id}/online-payment` | Veli/öğrenci: kalan tutar için iyzico ödeme sayfasını başlatır (kurumda online ödeme açık olmalı) |
 | `POST /api/online-payments/callback` | iyzico'nun yönlendirdiği adres (kimliksiz). Belirteç iyzico'dan sunucuda doğrulanır, taksit yalnızca tutar ve kimlik eşleşirse ödenir |
+| `POST /api/installments/{id}/whatsapp-reminder` | Personel: veliye WhatsApp ödeme hatırlatması (24 saatte bir, kurumda WhatsApp açık olmalı) |
+| `POST /api/sessions/{id}/whatsapp-reminder` | Personel: planlı dersin kayıtlı öğrencilerinin velilerine ders hatırlatması (aynı numaraya bir kez) |
 | `POST /api/installments/{id}/payments` | Tahsilat girişi (nakit, kart, havale, online link). Kalan borçtan fazlası reddedilir |
 | `GET /api/payments/overdue` | Tahsilat asistanı: geciken taksitler riske göre sıralı (3 gün ve üstü orta, 10 gün ve üstü yüksek) |
 | `GET /api/payments/summary?month=yyyy-MM` | Ayın beklenen, tahsil edilen ve bekleyen tutarı; geciken tutar tüm geçmişi kapsar |
@@ -96,3 +98,21 @@ Sınıf ya da eğitmen çakışmasında istek `409` döner, hiçbir ders kaydedi
 | `Iyzico:DefaultIdentityNumber` | iyzico alıcıdan TC kimlik no ister; toplamadığımız için sabit bir değer gönderilir |
 
 Örnek: `Iyzico__ApiKey=...`. Kurumda `onlinePaymentEnabled` açık olmalı. Kart bilgisi iyzico'nun ödeme sayfasında girilir, sunucumuza uğramaz. Ödeme sağlayıcıda çekilip taksite uygulanamayan durumlar `OnlinePaymentAttempts.FailureReason` alanına yazılır ve elle mutabakat ister.
+
+## WhatsApp hatırlatma kurulumu
+
+Mesajlar yalnızca personel "hatırlat" düğmesine bastığında gider (otomatik gönderim yok). Meta WhatsApp Business Cloud API kullanılır; mesajı başlatmak için **onaylı şablon** gerekir. Meta Business hesabında şu iki şablonu (dil: Türkçe, kategori: Utility) oluşturup onaylatın. Gövde değişkenleri sırayla `{{1}}`, `{{2}}`... olarak beklenir:
+
+| Şablon adı | Gövde değişkenleri | Örnek metin |
+| --- | --- | --- |
+| `odeme_hatirlatma` | 1 veli adı, 2 öğrenci, 3 kurs, 4 kalan tutar, 5 vade | Merhaba {{1}}, {{2}} için {{3}} kursunun {{4}} tutarındaki taksiti ({{5}} vadeli) ödenmemiş görünüyor. |
+| `ders_hatirlatma` | 1 veli adı, 2 öğrenci, 3 kurs, 4 tarih ve saat, 5 sınıf | Merhaba {{1}}, {{2}} için {{3}} dersi {{4}} tarihinde {{5}} sınıfında. |
+
+| Anahtar | Açıklama |
+| --- | --- |
+| `WhatsApp:PhoneNumberId` | Meta panelindeki "Phone number ID" |
+| `WhatsApp:AccessToken` | Kalıcı sistem kullanıcısı belirteci (ortam değişkeni ile verin: `WhatsApp__AccessToken`) |
+| `WhatsApp:PaymentTemplate`, `WhatsApp:LessonTemplate` | Şablon adları (varsayılanlar yukarıdaki gibi) |
+| `WhatsApp:Language`, `WhatsApp:ApiVersion` | Varsayılan `tr`, `v21.0` |
+
+Kurumda `whatsAppNotificationsEnabled` açık olmalı. Veliye ait cep telefonu yoksa öğrencinin numarası, o da yoksa kişi atlanır. Gönderim kayıtları `WhatsAppMessages` tablosundadır. Velilerin mesaj almayı kabul etmesi (opt-in) ve KVKK aydınlatma yükümlülüğü kurumun sorumluluğundadır.

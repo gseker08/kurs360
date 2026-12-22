@@ -27,6 +27,8 @@ export function createApi(c: ApiClient) {
     pay: (installmentId: string, amount: number, method: T.PaymentMethod) =>
       c.post<T.PaymentResult>(`/api/installments/${installmentId}/payments`, { amount, method }),
     startOnlinePayment: (installmentId: string) => c.post<T.StartOnlinePaymentResponse>(`/api/installments/${installmentId}/online-payment`),
+    sendPaymentReminder: (installmentId: string) => c.post<T.ReminderResult>(`/api/installments/${installmentId}/whatsapp-reminder`),
+    sendLessonReminder: (sessionId: string) => c.post<T.ReminderResult>(`/api/sessions/${sessionId}/whatsapp-reminder`),
     myInstallments: () => c.get<T.MyInstallment[]>('/api/me/installments'),
 
     campaigns: () => c.get<T.Campaign[]>('/api/campaigns'),

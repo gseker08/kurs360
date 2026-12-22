@@ -35,6 +35,8 @@ export interface SaveCourseRequest {
 
 export interface StartOnlinePaymentResponse { attemptId: string; paymentPageUrl: string; amount: number }
 
+export interface ReminderResult { sent: number; failed: number; skipped: number; error: string | null }
+
 export type SessionStatus = 'Planned' | 'Completed' | 'Cancelled';
 
 export interface LessonSession {
