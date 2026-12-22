@@ -33,6 +33,8 @@ export interface SaveCourseRequest {
   name: string; courseTypeId: string; kind: Course['kind']; price: number; capacity: number; startDate: string; endDate: string | null;
 }
 
+export interface StartOnlinePaymentResponse { attemptId: string; paymentPageUrl: string; amount: number }
+
 export type SessionStatus = 'Planned' | 'Completed' | 'Cancelled';
 
 export interface LessonSession {

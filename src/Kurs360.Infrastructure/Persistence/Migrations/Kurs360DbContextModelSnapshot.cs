@@ -383,6 +383,53 @@ namespace Kurs360.Infrastructure.Persistence.Migrations
                     b.ToTable("LessonSessions");
                 });
 
+            modelBuilder.Entity("Kurs360.Domain.Entities.OnlinePaymentAttempt", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("FailureReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<Guid>("InstallmentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("InstitutionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("RequestedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Token")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InstallmentId");
+
+                    b.HasIndex("Token")
+                        .IsUnique();
+
+                    b.ToTable("OnlinePaymentAttempts");
+                });
+
             modelBuilder.Entity("Kurs360.Domain.Entities.Payment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -549,6 +596,17 @@ namespace Kurs360.Infrastructure.Persistence.Migrations
                     b.Navigation("Course");
 
                     b.Navigation("Instructor");
+                });
+
+            modelBuilder.Entity("Kurs360.Domain.Entities.OnlinePaymentAttempt", b =>
+                {
+                    b.HasOne("Kurs360.Domain.Entities.Installment", "Installment")
+                        .WithMany()
+                        .HasForeignKey("InstallmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Installment");
                 });
 
             modelBuilder.Entity("Kurs360.Domain.Entities.Payment", b =>

@@ -11,6 +11,9 @@ jest.mock('expo-router', () => ({
   Redirect: () => null,
 }));
 
+const mockOpenBrowser = jest.fn();
+jest.mock('expo-web-browser', () => ({ openBrowserAsync: (...a: unknown[]) => mockOpenBrowser(...a) }));
+
 const mockApi: Record<string, jest.Mock> = {};
 const mockLogin = jest.fn();
 jest.mock('@/auth/AuthContext', () => ({
@@ -20,6 +23,7 @@ jest.mock('@/auth/AuthContext', () => ({
 import Login from '@/app/login';
 import RecordPayment from '@/app/record-payment';
 import NewSession from '@/app/new-session';
+import FamilyPayments from '@/app/(parent)/family-payments';
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -120,5 +124,39 @@ describe('NewSession', () => {
     await waitFor(() => expect(mockApi.createSessions).toHaveBeenCalledTimes(2));
     expect(mockApi.createSessions.mock.calls[1][0]).toMatchObject({ courseId: 'c1', instructorId: 'i1', classroomId: 'r3', startsAt: '2026-12-07T09:00:00', durationMinutes: 90, repeat: null });
     expect(mockBack).toHaveBeenCalled();
+  });
+});
+
+describe('FamilyPayments online payment', () => {
+  const item = (remaining: number) => ({
+    studentId: 's1', studentName: 'Deniz', courseName: 'İngilizce', installmentCount: 1,
+    installment: { id: 'i1', enrollmentId: 'e1', number: 1, dueDate: '2026-12-07', amount: 2400, paidAmount: 2400 - remaining, remaining, isOverdue: false, daysOverdue: 0 },
+  });
+
+  it('hides the pay button when the institution has online payment off', async () => {
+    mockApi.myInstallments = jest.fn().mockResolvedValue([item(2400)]);
+    mockApi.settings = jest.fn().mockResolvedValue({ onlinePaymentEnabled: false });
+    await render(<FamilyPayments />);
+    expect(await screen.findByText('Ödeme için kurumunuzla iletişime geçebilirsiniz.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Kartla öde' })).toBeNull();
+  });
+
+  it('starts the payment, opens the provider page and refreshes the balance', async () => {
+    mockApi.myInstallments = jest.fn().mockResolvedValue([item(2400)]);
+    mockApi.settings = jest.fn().mockResolvedValue({ onlinePaymentEnabled: true });
+    mockApi.startOnlinePayment = jest.fn().mockResolvedValue({ attemptId: 'a1', paymentPageUrl: 'https://pay.test/x', amount: 2400 });
+    await render(<FamilyPayments />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Kartla öde' }));
+    await waitFor(() => expect(mockOpenBrowser).toHaveBeenCalledWith('https://pay.test/x'));
+    await waitFor(() => expect(mockApi.myInstallments).toHaveBeenCalledTimes(2));
+  });
+
+  it('shows the server message when payment cannot start', async () => {
+    mockApi.myInstallments = jest.fn().mockResolvedValue([item(2400)]);
+    mockApi.settings = jest.fn().mockResolvedValue({ onlinePaymentEnabled: true });
+    mockApi.startOnlinePayment = jest.fn().mockRejectedValue(new ApiError(503, 'online_payment_not_configured', 'Online ödeme henüz yapılandırılmamış.'));
+    await render(<FamilyPayments />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Kartla öde' }));
+    expect(await screen.findByText('Online ödeme henüz yapılandırılmamış.')).toBeTruthy();
   });
 });
