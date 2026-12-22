@@ -57,6 +57,9 @@ Sınıf ya da eğitmen çakışmasında istek `409` döner, hiçbir ders kaydedi
 | `GET/POST /api/guardians`, `/api/students` | Veli ve öğrenci kayıtları (yönetici ve personel) |
 | `POST /api/enrollments` | Kayıt: kampanya indirimi uygulanır, net tutar aylık eşit taksitlere bölünür. Aynı kursa mükerrer kayıt, dolu kontenjan ve geçersiz kampanya `409` döner |
 | `GET /api/enrollments/{id}` | Kayıt ve taksit planı |
+| `PUT/DELETE /api/classrooms|instructors|courses/{id}` | Tanım düzenleme ve silme. Kullanımdaki kayıt (planlı ders/kayıt) silinemez (409); kontenjan kayıtlı sayısından az olamaz |
+| `POST /api/guardians/{id}/account`, `POST /api/students/{id}/account` | Veli/öğrenci için mobil giriş hesabı oluşturur (e-posta + en az 8 karakter şifre) |
+| `POST /api/dev/demo-data` | Yalnızca `Demo:Enabled=true` (Development) iken: boş kuruma örnek veri ve `veli@demo.test` hesabı ekler |
 | `POST /api/installments/{id}/online-payment` | Veli/öğrenci: kalan tutar için iyzico ödeme sayfasını başlatır (kurumda online ödeme açık olmalı) |
 | `POST /api/online-payments/callback` | iyzico'nun yönlendirdiği adres (kimliksiz). Belirteç iyzico'dan sunucuda doğrulanır, taksit yalnızca tutar ve kimlik eşleşirse ödenir |
 | `POST /api/installments/{id}/whatsapp-reminder` | Personel: veliye WhatsApp ödeme hatırlatması (24 saatte bir, kurumda WhatsApp açık olmalı) |
@@ -85,6 +88,8 @@ Sınıf ya da eğitmen çakışmasında istek `409` döner, hiçbir ders kaydedi
 2. Takvim: ders programı API'si ve çakışma kontrolü (tamamlandı), mobil takvim ekranı (sırada)
 3. Ödemeler: kayıt, taksit planı, tahsilat, tahsilat asistanı (backend tamamlandı); online ödeme (iyzico) ve mobil ekranlar eklendi
 4. Kampanyalar ve ana ekran: kampanya stüdyosu, etki raporu, boş kontenjan önerisi, ana ekran özeti (backend tamamlandı); mobil ekranlar sırada
+
+Deneme için adım adım rehber: [docs/DENEME-REHBERI.md](docs/DENEME-REHBERI.md).
 
 ## iyzico (online ödeme) kurulumu
 

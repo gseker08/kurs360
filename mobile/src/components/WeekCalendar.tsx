@@ -5,7 +5,7 @@ import { useAuth } from '@/auth/AuthContext';
 import type { LessonSession } from '@/api/types';
 import { Async, Button, Card, Empty, ErrorBanner, Header, Pill, Screen } from '@/components/ui';
 import { groupByDay } from '@/lib/calendar';
-import { DAYS_SHORT, MONTHS, addDays, formatDayLong, formatTime, isSameDay, startOfWeek, toDateString, toLocalDateTimeString, weekDays } from '@/lib/dates';
+import { DAYS_SHORT, MONTHS, addDays, formatDayLong, formatDayMonth, formatTime, isSameDay, startOfWeek, toDateString, toLocalDateTimeString, weekDays } from '@/lib/dates';
 import { reminderSummary } from '@/lib/contact';
 import { describeError, useQuery } from '@/lib/useQuery';
 import { colors } from '@/theme';
@@ -99,6 +99,9 @@ export function WeekCalendar({ canManage }: { canManage: boolean }) {
                       {cancelled ? <Pill tone="bad" label="İptal" /> : s.makeUpForSessionId ? <Pill tone="info" label="Telafi" /> : null}
                     </View>
  {canManage && whatsApp && s.status === 'Planned' ? <Button small variant="secondary" title="Veliye hatırlat" onPress={() => remind(s)} /> : null}
+ {canManage && cancelled && !sessions.some((x) => x.makeUpForSessionId === s.id && x.status !== 'Cancelled') ? (
+                      <Button small variant="secondary" title="Telafi planla" onPress={() => router.push({ pathname: '/make-up', params: { sessionId: s.id, course: s.courseName, when: `${formatDayMonth(s.startsAt.slice(0, 10))} ${formatTime(s.startsAt)}` } })} />
+                    ) : null}
                     {canManage && s.status === 'Planned' ? <Button small variant="danger" title="Dersi iptal et" onPress={() => cancel(s)} /> : null}
                   </Card>
                 );

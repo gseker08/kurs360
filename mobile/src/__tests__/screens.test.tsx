@@ -24,6 +24,7 @@ import Login from '@/app/login';
 import RecordPayment from '@/app/record-payment';
 import NewSession from '@/app/new-session';
 import FamilyPayments from '@/app/(parent)/family-payments';
+import MakeUp from '@/app/make-up';
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -158,5 +159,36 @@ describe('FamilyPayments online payment', () => {
     await render(<FamilyPayments />);
     await fireEvent.press(await screen.findByRole('button', { name: 'Kartla öde' }));
     expect(await screen.findByText('Online ödeme henüz yapılandırılmamış.')).toBeTruthy();
+  });
+});
+
+describe('MakeUp', () => {
+  beforeEach(() => { mockParams = { sessionId: 's9', course: 'Almanca A1', when: '7 Aralık 09:00' }; });
+
+  it('plans the make-up lesson and closes', async () => {
+    mockApi.makeUpSession = jest.fn().mockResolvedValue({});
+    await render(<MakeUp />);
+    await fireEvent.changeText(screen.getByLabelText('Tarih (yyyy-aa-gg)'), '2026-12-14');
+    await fireEvent.changeText(screen.getByLabelText('Saat (ss:dd)'), '10:30');
+    await fireEvent.press(screen.getByRole('button', { name: 'Telafiyi planla' }));
+    await waitFor(() => expect(mockApi.makeUpSession).toHaveBeenCalledWith('s9', { startsAt: '2026-12-14T10:30:00', classroomId: null, instructorId: null }));
+    expect(mockBack).toHaveBeenCalled();
+  });
+
+  it('shows the conflict and lets the user choose a free room', async () => {
+    const conflict = {
+      error: 'schedule_conflict', message: 'dolu',
+      conflicts: [{ startsAt: '2026-12-14T10:30:00', endsAt: '2026-12-14T12:00:00', reason: 'Classroom', conflictingSessionId: 'x', conflictingCourseName: 'Resim' }],
+      freeClassrooms: [{ id: 'r3', name: 'Sınıf 3', capacity: 12 }],
+    };
+    mockApi.makeUpSession = jest.fn().mockRejectedValueOnce(new ApiError(409, 'schedule_conflict', 'dolu', conflict)).mockResolvedValueOnce({});
+    await render(<MakeUp />);
+    await fireEvent.changeText(screen.getByLabelText('Tarih (yyyy-aa-gg)'), '2026-12-14');
+    await fireEvent.press(screen.getByRole('button', { name: 'Telafiyi planla' }));
+    expect(await screen.findByText('Çakışma var, telafi kaydedilmedi')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Sınıf 3' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Telafiyi planla' }));
+    await waitFor(() => expect(mockApi.makeUpSession).toHaveBeenLastCalledWith('s9', expect.objectContaining({ classroomId: 'r3' })));
+    expect(mockBack).toHaveBeenCalled();
   });
 });

@@ -4,10 +4,10 @@ using Kurs360.Domain.Services;
 
 namespace Kurs360.Api.Contracts;
 
-public record GuardianDto(Guid Id, string FullName, string Phone, string? Email);
+public record GuardianDto(Guid Id, string FullName, string Phone, string? Email, bool HasAccount = false);
 public record SaveGuardianRequest([Required, StringLength(200)] string FullName, [Required, StringLength(30)] string Phone, [EmailAddress] string? Email);
 
-public record StudentDto(Guid Id, string FullName, DateOnly? BirthDate, string? Phone, Guid? GuardianId, string? GuardianName);
+public record StudentDto(Guid Id, string FullName, DateOnly? BirthDate, string? Phone, Guid? GuardianId, string? GuardianName, bool HasAccount = false);
 public record SaveStudentRequest([Required, StringLength(200)] string FullName, DateOnly? BirthDate, [StringLength(30)] string? Phone, Guid? GuardianId);
 
 public record EnrollRequest(
@@ -36,3 +36,7 @@ public record PaymentSummaryDto(string Month, decimal Expected, decimal Collecte
 
 public record MyInstallmentDto(
     Guid StudentId, string StudentName, string CourseName, int InstallmentCount, InstallmentDto Installment);
+
+/// <summary>Veli ya da öğrenci için mobil uygulama giriş hesabı oluşturur.</summary>
+public record CreateAccountRequest([Required, EmailAddress, StringLength(256)] string Email, [Required, MinLength(8), StringLength(100)] string Password);
+public record AccountDto(Guid UserId, string Email, string Role);

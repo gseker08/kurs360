@@ -22,6 +22,9 @@ function Routes() {
         <Stack.Screen name="settings" options={{ headerShown: true, title: 'Kurum ayarları', headerTintColor: colors.text }} />
         <Stack.Screen name="catalog" options={{ headerShown: true, title: 'Kurs, eğitmen, sınıf', headerTintColor: colors.text }} />
         <Stack.Screen name="new-session" options={{ ...modal, title: 'Ders ekle' }} />
+        <Stack.Screen name="people" options={{ headerShown: true, title: 'Öğrenci ve veliler', headerTintColor: colors.text }} />
+        <Stack.Screen name="enroll" options={{ ...modal, title: 'Yeni kayıt' }} />
+        <Stack.Screen name="make-up" options={{ ...modal, title: 'Telafi dersi' }} />
         <Stack.Screen name="record-payment" options={{ ...modal, title: 'Tahsilat gir' }} />
       </Stack.Protected>
       <Stack.Protected guard={signedIn && isAdmin}>

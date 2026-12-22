@@ -124,3 +124,38 @@ describe('reminderSummary', () => {
     expect(reminderSummary({ sent: 0, failed: 0, skipped: 0, error: null })).toBe('Gönderilecek kimse bulunamadı.');
   });
 });
+
+import { buildMakeUpRequest } from '@/lib/forms';
+
+describe('buildMakeUpRequest', () => {
+  it('validates date and time and builds the request', () => {
+    expect(buildMakeUpRequest({ date: '2026-13-40', time: '25:00' }, null).errors).toEqual({
+      date: 'Tarihi yyyy-aa-gg biçiminde yazın (örn. 2026-12-07).', time: 'Saati ss:dd biçiminde yazın (örn. 09:30).' });
+    expect(buildMakeUpRequest({ date: '2026-12-14', time: '10:30' }, 'r3').request).toEqual({ startsAt: '2026-12-14T10:30:00', classroomId: 'r3', instructorId: null });
+  });
+});
+
+import { buildAccountRequest, buildEnrollRequest, buildGuardianRequest, buildStudentRequest } from '@/lib/forms';
+
+describe('people and enrollment forms', () => {
+  it('validates guardians', () => {
+    expect(Object.keys(buildGuardianRequest({ fullName: '', phone: '12', email: 'x' }).errors).sort()).toEqual(['email', 'fullName', 'phone']);
+    expect(buildGuardianRequest({ fullName: ' Selin ', phone: '0555 111 22 33', email: '' }).request).toEqual({ fullName: 'Selin', phone: '0555 111 22 33', email: null });
+  });
+  it('builds students with an optional guardian', () => {
+    expect(buildStudentRequest({ fullName: '', phone: '', guardianId: '' }).errors.fullName).toBeTruthy();
+    expect(buildStudentRequest({ fullName: 'Deniz', phone: '', guardianId: 'g1' }).request).toEqual({ fullName: 'Deniz', birthDate: null, phone: null, guardianId: 'g1' });
+    expect(buildStudentRequest({ fullName: 'Deniz', phone: '', guardianId: '' }).request?.guardianId).toBeNull();
+  });
+  it('requires a real email and an 8 character password for accounts', () => {
+    expect(Object.keys(buildAccountRequest({ email: 'abc', password: 'kisa' }).errors).sort()).toEqual(['email', 'password']);
+    expect(buildAccountRequest({ email: ' v@k.com ', password: 'Veli12345' }).request).toEqual({ email: 'v@k.com', password: 'Veli12345' });
+  });
+  it('builds enrollments and bounds the installment count', () => {
+    const ok = { studentId: 's1', courseId: 'c1', campaignId: '', installments: '3', firstDue: '2026-12-22' };
+    expect(buildEnrollRequest(ok).request).toEqual({ studentId: 's1', courseId: 'c1', campaignId: null, installmentCount: 3, firstDueDate: '2026-12-22' });
+    expect(buildEnrollRequest({ ...ok, campaignId: 'k1' }).request?.campaignId).toBe('k1');
+    expect(Object.keys(buildEnrollRequest({ studentId: '', courseId: '', campaignId: '', installments: '40', firstDue: 'x' }).errors).sort())
+      .toEqual(['courseId', 'firstDue', 'installments', 'studentId']);
+  });
+});

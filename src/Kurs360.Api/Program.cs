@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using System.Text;
 using Kurs360.Api.Auth;
 using Kurs360.Infrastructure;
@@ -61,6 +62,10 @@ if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
+
+    // Geliştirmede veritabanı ilk çalıştırmada kendiliğinden oluşur/güncellenir (üretimde migration elle uygulanır).
+    using var scope = app.Services.CreateScope();
+    scope.ServiceProvider.GetRequiredService<Kurs360.Infrastructure.Persistence.Kurs360DbContext>().Database.Migrate();
 }
 
 app.UseHttpsRedirection();
