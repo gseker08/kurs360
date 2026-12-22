@@ -33,6 +33,6 @@ Backend'i ayrı terminalde başlatın (`dotnet run --project src/Kurs360.Api`) v
 ## Bilinen sınırlar
 
 - Kurs, eğitmen ve sınıf tanımları Ayarlar > "Kurs, eğitmen ve sınıfları yönet" ekranından eklenir; düzenleme ve silme yok.
-- Kartla online ödeme yok (ödeme sağlayıcısı hesabı gerekir); veli ekranında ödeme için kurumla iletişime geçmesi söylenir.
+- Kartla ödeme iyzico'nun sayfasını tarayıcıda açar (kurum ayarı açıksa); sonuç sunucuda işlenir, ekran dönüşte yenilenir. Backend'de iyzico anahtarları ve `PublicBaseUrl` tanımlı olmalı (kök README).
 - Tarih ve saat alanları metin girişi (`yyyy-aa-gg`, `ss:dd`); yerel tarih seçici sonraki iyileştirme.
 - Saatler kurumun yerel saati olarak gönderilir/okunur (saat dilimi bilgisi yok).

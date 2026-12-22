@@ -26,6 +26,7 @@ export function createApi(c: ApiClient) {
     paymentSummary: (month?: string) => c.get<T.PaymentSummary>('/api/payments/summary', { month }),
     pay: (installmentId: string, amount: number, method: T.PaymentMethod) =>
       c.post<T.PaymentResult>(`/api/installments/${installmentId}/payments`, { amount, method }),
+    startOnlinePayment: (installmentId: string) => c.post<T.StartOnlinePaymentResponse>(`/api/installments/${installmentId}/online-payment`),
     myInstallments: () => c.get<T.MyInstallment[]>('/api/me/installments'),
 
     campaigns: () => c.get<T.Campaign[]>('/api/campaigns'),

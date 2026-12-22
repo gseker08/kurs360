@@ -57,6 +57,8 @@ Sınıf ya da eğitmen çakışmasında istek `409` döner, hiçbir ders kaydedi
 | `GET/POST /api/guardians`, `/api/students` | Veli ve öğrenci kayıtları (yönetici ve personel) |
 | `POST /api/enrollments` | Kayıt: kampanya indirimi uygulanır, net tutar aylık eşit taksitlere bölünür. Aynı kursa mükerrer kayıt, dolu kontenjan ve geçersiz kampanya `409` döner |
 | `GET /api/enrollments/{id}` | Kayıt ve taksit planı |
+| `POST /api/installments/{id}/online-payment` | Veli/öğrenci: kalan tutar için iyzico ödeme sayfasını başlatır (kurumda online ödeme açık olmalı) |
+| `POST /api/online-payments/callback` | iyzico'nun yönlendirdiği adres (kimliksiz). Belirteç iyzico'dan sunucuda doğrulanır, taksit yalnızca tutar ve kimlik eşleşirse ödenir |
 | `POST /api/installments/{id}/payments` | Tahsilat girişi (nakit, kart, havale, online link). Kalan borçtan fazlası reddedilir |
 | `GET /api/payments/overdue` | Tahsilat asistanı: geciken taksitler riske göre sıralı (3 gün ve üstü orta, 10 gün ve üstü yüksek) |
 | `GET /api/payments/summary?month=yyyy-MM` | Ayın beklenen, tahsil edilen ve bekleyen tutarı; geciken tutar tüm geçmişi kapsar |
@@ -79,5 +81,18 @@ Sınıf ya da eğitmen çakışmasında istek `409` döner, hiçbir ders kaydedi
 
 1. Backend temeli ve veri modeli (tamamlandı)
 2. Takvim: ders programı API'si ve çakışma kontrolü (tamamlandı), mobil takvim ekranı (sırada)
-3. Ödemeler: kayıt, taksit planı, tahsilat, tahsilat asistanı (backend tamamlandı); online ödeme ve mobil ekranlar sırada
+3. Ödemeler: kayıt, taksit planı, tahsilat, tahsilat asistanı (backend tamamlandı); online ödeme (iyzico) ve mobil ekranlar eklendi
 4. Kampanyalar ve ana ekran: kampanya stüdyosu, etki raporu, boş kontenjan önerisi, ana ekran özeti (backend tamamlandı); mobil ekranlar sırada
+
+## iyzico (online ödeme) kurulumu
+
+`Iyzico` yapılandırma bölümü (anahtarları ortam değişkeni veya user-secrets ile verin, depoya yazmayın):
+
+| Anahtar | Açıklama |
+| --- | --- |
+| `Iyzico:ApiKey`, `Iyzico:SecretKey` | iyzico paneli API anahtarları (önce sandbox hesabı) |
+| `Iyzico:BaseUrl` | Sandbox `https://sandbox-api.iyzipay.com`, canlı `https://api.iyzipay.com` |
+| `Iyzico:PublicBaseUrl` | API'nin internetten erişilen **https** adresi. iyzico, ödeme sonrası `{PublicBaseUrl}/api/online-payments/callback` adresine yönlendirir |
+| `Iyzico:DefaultIdentityNumber` | iyzico alıcıdan TC kimlik no ister; toplamadığımız için sabit bir değer gönderilir |
+
+Örnek: `Iyzico__ApiKey=...`. Kurumda `onlinePaymentEnabled` açık olmalı. Kart bilgisi iyzico'nun ödeme sayfasında girilir, sunucumuza uğramaz. Ödeme sağlayıcıda çekilip taksite uygulanamayan durumlar `OnlinePaymentAttempts.FailureReason` alanına yazılır ve elle mutabakat ister.

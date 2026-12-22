@@ -21,6 +21,7 @@ public class Kurs360DbContext(DbContextOptions<Kurs360DbContext> options, ITenan
     public DbSet<Installment> Installments => Set<Installment>();
     public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<Campaign> Campaigns => Set<Campaign>();
+    public DbSet<OnlinePaymentAttempt> OnlinePaymentAttempts => Set<OnlinePaymentAttempt>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -84,6 +85,15 @@ public class Kurs360DbContext(DbContextOptions<Kurs360DbContext> options, ITenan
             e.HasMany(x => x.Payments).WithOne(x => x.Installment).HasForeignKey(x => x.InstallmentId);
         });
         b.Entity<Payment>().Property(x => x.Amount).HasPrecision(18, 2);
+        b.Entity<OnlinePaymentAttempt>(e =>
+        {
+            e.HasIndex(x => x.Token).IsUnique();
+            e.Property(x => x.Token).HasMaxLength(200);
+            e.Property(x => x.FailureReason).HasMaxLength(500);
+            e.Property(x => x.Amount).HasPrecision(18, 2);
+            e.Ignore(x => x.IsFinal);
+            e.HasOne(x => x.Installment).WithMany().HasForeignKey(x => x.InstallmentId).OnDelete(DeleteBehavior.Restrict);
+        });
 
         b.Entity<Campaign>(e =>
         {
@@ -106,6 +116,7 @@ public class Kurs360DbContext(DbContextOptions<Kurs360DbContext> options, ITenan
         ApplyTenantFilter<Installment>(b);
         ApplyTenantFilter<Payment>(b);
         ApplyTenantFilter<Campaign>(b);
+        ApplyTenantFilter<OnlinePaymentAttempt>(b);
     }
 
     private void ApplyTenantFilter<T>(ModelBuilder b) where T : TenantEntity =>

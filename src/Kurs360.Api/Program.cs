@@ -14,6 +14,8 @@ builder.Services.AddScoped<CurrentUser>();
 builder.Services.AddScoped<ITenantProvider>(sp => sp.GetRequiredService<CurrentUser>());
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<TokenService>();
+builder.Services.Configure<Kurs360.Api.Payments.IyzicoOptions>(builder.Configuration.GetSection("Iyzico"));
+builder.Services.AddSingleton<Kurs360.Api.Payments.IPaymentGateway, Kurs360.Api.Payments.IyzicoGateway>();
 
 var jwtSection = builder.Configuration.GetSection(JwtOptions.Section);
 builder.Services.Configure<JwtOptions>(jwtSection);
