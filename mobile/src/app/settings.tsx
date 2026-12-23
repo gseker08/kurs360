@@ -24,6 +24,7 @@ export default function Settings() {
   const [override, setOverride] = useState<InstitutionSettings | null>(null);
   const [typeName, setTypeName] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [typeError, setTypeError] = useState<string | null>(null);
 
   const toggle = async (current: InstitutionSettings, key: keyof InstitutionSettings, value: boolean) => {
     const next = { ...current, [key]: value };
@@ -33,7 +34,7 @@ export default function Settings() {
 
   const addType = async () => {
     if (!typeName.trim()) return;
-    try { setError(null); await api.addCourseType(typeName.trim()); setTypeName(''); await q.reload(); } catch (e) { setError(describeError(e)); }
+    try { setTypeError(null); await api.addCourseType(typeName.trim()); setTypeName(''); await q.reload(); } catch (e) { setTypeError(describeError(e)); }
   };
 
   return (
@@ -71,6 +72,8 @@ export default function Settings() {
                   <Button title="Ekle" onPress={addType} disabled={!typeName.trim()} />
                 </View>
               ) : null}
+
+              {typeError ? <ErrorBanner message={typeError} /> : null}
 
               <SectionTitle>Hesap</SectionTitle>
               <Card>

@@ -106,7 +106,8 @@ export function Empty({ children }: { children: string }) {
 
 /** Yükleme ve hata durumlarını tek yerde yönetir; veri geldiğinde içeriği çizer. */
 export function Async<T>({ q, children }: { q: QueryState<T>; children: (data: T) => ReactNode }) {
-  if (q.data !== undefined) return <>{children(q.data)}</>;
+  // Yenileme başarısızsa eldeki veri kalır ama güncel olmadığı söylenir.
+  if (q.data !== undefined) return <>{q.error ? <ErrorBanner message={`Güncellenemedi: ${q.error}`} /> : null}{children(q.data)}</>;
   if (q.loading) return <View style={{ padding: 32 }}><ActivityIndicator /></View>;
   return (
     <View style={{ gap: spacing.md, padding: spacing.lg }}>

@@ -50,8 +50,8 @@ export function buildCampaignRequest(v: CampaignFormValues): { request?: SaveCam
   const errors: FormErrors<CampaignFormValues> = {};
   if (!v.name.trim()) errors.name = 'Kampanya adı gerekli.';
 
-  const value = Number(v.value.replace(',', '.'));
-  if (!v.value.trim() || !Number.isFinite(value) || value <= 0) errors.value = 'İndirim değeri sıfırdan büyük olmalı.';
+  const value = parseAmount(v.value) ?? 0;
+  if (value <= 0) errors.value = 'İndirim değeri sıfırdan büyük olmalı.';
   else if (v.discountType === 'Percentage' && value > 100) errors.value = 'Yüzde en fazla 100 olabilir.';
 
   if (!isValidDateInput(v.startDate)) errors.startDate = 'Başlangıcı yyyy-aa-gg biçiminde yazın.';

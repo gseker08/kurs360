@@ -55,10 +55,15 @@ function useSave(onSaved: () => Promise<unknown> | void) {
     setBusy(true); setError(null);
     try { await fn(); reset(); await onSaved(); } catch (e) { setError(describeError(e)); } finally { setBusy(false); }
   };
+  // Silme düğmesi listede, form hatası sayfanın altında: silinemezse nedeni ekran dışında kalmasın diye uyarıyla göster.
+  const del = async (remove: () => Promise<unknown>) => {
+    try { await remove(); } catch (e) { Alert.alert('Silinemedi', describeError(e)); return; }
+    await onSaved();
+  };
   const confirmDelete = (what: string, remove: () => Promise<unknown>) => {
     Alert.alert('Silinsin mi?', `${what} silinecek. Bu işlem geri alınamaz.`, [
       { text: 'Vazgeç', style: 'cancel' },
-      { text: 'Sil', style: 'destructive', onPress: () => { void run(remove, () => {}); } },
+      { text: 'Sil', style: 'destructive', onPress: () => { void del(remove); } },
     ]);
   };
   return { error, busy, run, confirmDelete };

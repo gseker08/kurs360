@@ -1,9 +1,9 @@
-import { Redirect } from 'expo-router';
-import { useAuth } from '@/auth/AuthContext';
+import Login from './login';
 
-/** Açılış: oturum yoksa girişe, rolüne göre yönetici ya da veli ana ekranına yönlendirir. */
+/**
+ * Açılış adresi yalnızca oturum kapalıyken erişilebilir (bkz. _layout) ve giriş ekranını gösterir. Burada <Redirect>
+ * kullanılmaz: oturum durumu değişirken yönlendirme, hedef ekran henüz açılmadan çalışıp kayboluyor ve ekran boş kalıyordu.
+ */
 export default function Index() {
-  const { status, isStaff } = useAuth();
-  if (status !== 'signedIn') return <Redirect href="/login" />;
-  return <Redirect href={isStaff ? '/home' : '/family'} />;
+  return <Login />;
 }

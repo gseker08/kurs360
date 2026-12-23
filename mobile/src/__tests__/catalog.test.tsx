@@ -55,6 +55,6 @@ describe('editing and deleting', () => {
     await fireEvent.press(await screen.findByRole('button', { name: 'Sil' }));
     expect(alert).toHaveBeenCalled();
     await waitFor(() => expect(mockApi.deleteClassroom).toHaveBeenCalledWith('r1'));
-    expect(await screen.findByText('Bu sınıfta planlanmış dersler var, silinemez.')).toBeTruthy();
+    await waitFor(() => expect(alert).toHaveBeenLastCalledWith('Silinemedi', 'Bu sınıfta planlanmış dersler var, silinemez.'));
   });
 });

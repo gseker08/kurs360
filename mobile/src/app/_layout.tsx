@@ -16,6 +16,8 @@ function Routes() {
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="login" />
+        {/* Girişte "index" de kapanır ve yönlendirici rolün ilk ekranına (yönetici ya da veli) kendisi geçer. */}
+        <Stack.Screen name="index" />
       </Stack.Protected>
       <Stack.Protected guard={signedIn && isStaff}>
         <Stack.Screen name="(admin)" />

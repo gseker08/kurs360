@@ -32,11 +32,12 @@ export function initialOf(name: string): string {
   return name.trim().charAt(0).toLocaleUpperCase('tr-TR');
 }
 
-/** Virgüllü ya da noktalı girişi sayıya çevirir; geçersizse null. "1.250,50" ve "1250.5" kabul edilir. */
+/** Virgüllü ya da noktalı girişi sayıya çevirir; geçersizse null. "1.250,50", "1.250" (bin iki yüz elli) ve "1250.5" kabul edilir. */
 export function parseAmount(input: string): number | null {
   const s = input.trim().replace(/\s/g, '');
   if (!s) return null;
-  const normalized = s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : s;
+  const thousands = /^[1-9]\d{0,2}(\.\d{3})+$/.test(s); // virgülsüz binlik ayraç
+  const normalized = s.includes(',') || thousands ? s.replace(/\./g, '').replace(',', '.') : s;
   if (!/^\d+(\.\d{1,2})?$/.test(normalized)) return null;
   const n = Number(normalized);
   return Number.isFinite(n) ? n : null;
