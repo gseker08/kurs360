@@ -18,5 +18,12 @@ public record InstitutionSettingsDto(
     bool WhatsAppNotificationsEnabled,
     bool CampaignSuggestionsEnabled);
 
+public record StaffDto(Guid Id, string FullName, string Email, bool IsActive);
+public record CreateStaffRequest(
+    [Required, StringLength(200)] string FullName,
+    [Required, EmailAddress, StringLength(256)] string Email,
+    [Required, MinLength(8), StringLength(100)] string Password);
+public record UpdateStaffRequest([Required, StringLength(200)] string FullName, bool IsActive);
+
 public record CourseTypeDto(Guid Id, string Name);
 public record CreateCourseTypeRequest([Required, StringLength(100)] string Name);

@@ -16,7 +16,7 @@ namespace Kurs360.Tests;
 public class OnlinePaymentsTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
-    private static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
+    private static DateOnly Today => Kurs360.Api.LocalClock.LocalToday(TimeProvider.System);
 
     private static async Task<T> Read<T>(HttpResponseMessage res)
     {

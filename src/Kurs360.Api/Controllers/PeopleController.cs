@@ -27,6 +27,32 @@ public class PeopleController(Kurs360DbContext db, CurrentUser user, IPasswordHa
         return new GuardianDto(e.Id, e.FullName, e.Phone, e.Email);
     }
 
+    [HttpPut("guardians/{id:guid}")]
+    public async Task<ActionResult<GuardianDto>> UpdateGuardian(Guid id, SaveGuardianRequest req, CancellationToken ct)
+    {
+        var e = await db.Guardians.FirstOrDefaultAsync(x => x.Id == id, ct);
+        if (e is null) return NotFound();
+        e.FullName = req.FullName.Trim(); e.Phone = req.Phone.Trim(); e.Email = req.Email;
+        var account = await db.Users.FirstOrDefaultAsync(u => u.GuardianId == id, ct);
+        if (account is not null) account.FullName = e.FullName; // uygulamadaki karşılama adı da değişsin
+        await db.SaveChangesAsync(ct);
+        return new GuardianDto(e.Id, e.FullName, e.Phone, e.Email, account is not null);
+    }
+
+    /// <summary>Veliyi ve varsa giriş hesabını siler. Bağlı öğrencisi olan veli silinmez.</summary>
+    [HttpDelete("guardians/{id:guid}")]
+    public async Task<IActionResult> DeleteGuardian(Guid id, CancellationToken ct)
+    {
+        var e = await db.Guardians.FirstOrDefaultAsync(x => x.Id == id, ct);
+        if (e is null) return NotFound();
+        if (await db.Students.AnyAsync(s => s.GuardianId == id, ct))
+            return Conflict(new { error = "in_use", message = "Bu veliye bağlı öğrenciler var, silinemez. Önce öğrencilerin velisini değiştirin." });
+        db.Users.RemoveRange(await db.Users.Where(u => u.GuardianId == id).ToListAsync(ct));
+        db.Guardians.Remove(e);
+        await db.SaveChangesAsync(ct);
+        return NoContent();
+    }
+
     [HttpGet("students")]
     public async Task<List<StudentDto>> Students(CancellationToken ct) =>
         await db.Students.AsNoTracking().OrderBy(x => x.FullName)
@@ -50,6 +76,39 @@ public class PeopleController(Kurs360DbContext db, CurrentUser user, IPasswordHa
         db.Students.Add(e);
         await db.SaveChangesAsync(ct);
         return new StudentDto(e.Id, e.FullName, e.BirthDate, e.Phone, e.GuardianId, guardianName);
+    }
+
+    [HttpPut("students/{id:guid}")]
+    public async Task<ActionResult<StudentDto>> UpdateStudent(Guid id, SaveStudentRequest req, CancellationToken ct)
+    {
+        var e = await db.Students.FirstOrDefaultAsync(x => x.Id == id, ct);
+        if (e is null) return NotFound();
+        string? guardianName = null;
+        if (req.GuardianId is { } gid)
+        {
+            guardianName = await db.Guardians.Where(g => g.Id == gid).Select(g => g.FullName).FirstOrDefaultAsync(ct);
+            if (guardianName is null)
+                return BadRequest(new { error = "unknown_guardian", message = "Veli bulunamadı." });
+        }
+        e.FullName = req.FullName.Trim(); e.BirthDate = req.BirthDate; e.Phone = req.Phone; e.GuardianId = req.GuardianId;
+        var account = await db.Users.FirstOrDefaultAsync(u => u.StudentId == id, ct);
+        if (account is not null) account.FullName = e.FullName;
+        await db.SaveChangesAsync(ct);
+        return new StudentDto(e.Id, e.FullName, e.BirthDate, e.Phone, e.GuardianId, guardianName, account is not null);
+    }
+
+    /// <summary>Öğrenciyi ve varsa giriş hesabını siler. Kurs kaydı (dolayısıyla ödeme geçmişi) olan öğrenci silinmez.</summary>
+    [HttpDelete("students/{id:guid}")]
+    public async Task<IActionResult> DeleteStudent(Guid id, CancellationToken ct)
+    {
+        var e = await db.Students.FirstOrDefaultAsync(x => x.Id == id, ct);
+        if (e is null) return NotFound();
+        if (await db.Enrollments.AnyAsync(x => x.StudentId == id, ct))
+            return Conflict(new { error = "in_use", message = "Bu öğrencinin kurs kaydı ve ödeme geçmişi var, silinemez." });
+        db.Users.RemoveRange(await db.Users.Where(u => u.StudentId == id).ToListAsync(ct));
+        db.Students.Remove(e);
+        await db.SaveChangesAsync(ct);
+        return NoContent();
     }
 
     /// <summary>Velinin mobil uygulamaya giriş yapabileceği hesabı oluşturur (kurumun veli erişimi ayrıca açık olmalı).</summary>

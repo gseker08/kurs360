@@ -126,7 +126,9 @@ public class SessionsController(Kurs360DbContext db, CurrentUser user) : Control
         if (cancelled is null) return NotFound();
         if (cancelled.Status != SessionStatus.Cancelled)
             return BadRequest(new { error = "not_cancelled", message = "Telafi yalnızca iptal edilen ders için planlanır." });
-        if (await db.LessonSessions.AnyAsync(s => s.MakeUpForSessionId == id && s.Status != SessionStatus.Cancelled, ct))
+        // İptal edilen bir telafi yeniden planlanıyorsa yeni telafi asıl derse bağlanır; bir ders için iki telafi oluşmaz.
+        var originalId = cancelled.MakeUpForSessionId ?? cancelled.Id;
+        if (await db.LessonSessions.AnyAsync(s => s.MakeUpForSessionId == originalId && s.Status != SessionStatus.Cancelled, ct))
             return Conflict(new { error = "make_up_exists", message = "Bu ders için zaten telafi planlanmış." });
 
         var makeUp = new LessonSession
@@ -135,7 +137,7 @@ public class SessionsController(Kurs360DbContext db, CurrentUser user) : Control
             InstructorId = req.InstructorId ?? cancelled.InstructorId,
             ClassroomId = req.ClassroomId ?? cancelled.ClassroomId,
             StartsAt = req.StartsAt, EndsAt = req.StartsAt + (cancelled.EndsAt - cancelled.StartsAt),
-            MakeUpForSessionId = cancelled.Id
+            MakeUpForSessionId = originalId
         };
         if (await ValidateReferences(makeUp.CourseId, makeUp.InstructorId, makeUp.ClassroomId, ct) is { } invalid) return invalid;
         if (await FindConflicts([makeUp], ct) is { } conflict) return Conflict(conflict);
@@ -145,9 +147,10 @@ public class SessionsController(Kurs360DbContext db, CurrentUser user) : Control
         return await Project(db.LessonSessions.AsNoTracking().Where(s => s.Id == makeUp.Id)).FirstAsync(ct);
     }
 
-    private static IQueryable<SessionDto> Project(IQueryable<LessonSession> q) =>
+    private IQueryable<SessionDto> Project(IQueryable<LessonSession> q) =>
         q.Select(s => new SessionDto(s.Id, s.CourseId, s.Course!.Name, s.InstructorId, s.Instructor!.FullName,
-            s.ClassroomId, s.Classroom!.Name, s.StartsAt, s.EndsAt, s.Status, s.MakeUpForSessionId));
+            s.ClassroomId, s.Classroom!.Name, s.StartsAt, s.EndsAt, s.Status, s.MakeUpForSessionId,
+            s.Status == SessionStatus.Cancelled && db.LessonSessions.Any(m => m.Status != SessionStatus.Cancelled && m.MakeUpForSessionId == (s.MakeUpForSessionId ?? s.Id))));
 
     private async Task<ActionResult?> ValidateReferences(Guid courseId, Guid instructorId, Guid classroomId, CancellationToken ct)
     {

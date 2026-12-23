@@ -72,7 +72,7 @@ describe('format', () => {
 describe('calendar', () => {
   const s = (id: string, startsAt: string): LessonSession => ({
     id, courseId: 'c', courseName: 'Almanca A1', instructorId: 'i', instructorName: 'Elif', classroomId: 'r', classroomName: 'Sınıf 2',
-    startsAt, endsAt: startsAt, status: 'Planned', makeUpForSessionId: null,
+    startsAt, endsAt: startsAt, status: 'Planned', makeUpForSessionId: null, hasMakeUp: false,
   });
 
   it('groups sessions per day, sorted by time', () => {

@@ -30,7 +30,8 @@ function Routes() {
         <Stack.Screen name="record-payment" options={{ ...modal, title: 'Tahsilat gir' }} />
       </Stack.Protected>
       <Stack.Protected guard={signedIn && isAdmin}>
-        <Stack.Screen name="campaign-form" options={{ ...modal, title: 'Yeni kampanya' }} />
+        <Stack.Screen name="campaign-form" options={({ route }) => ({ ...modal, title: (route.params as { id?: string } | undefined)?.id ? 'Kampanyayı düzenle' : 'Yeni kampanya' })} />
+        <Stack.Screen name="staff" options={{ headerShown: true, title: 'Personel hesapları', headerTintColor: colors.text }} />
       </Stack.Protected>
       <Stack.Protected guard={signedIn && isParent}>
         <Stack.Screen name="(parent)" />

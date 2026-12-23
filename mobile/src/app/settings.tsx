@@ -61,6 +61,8 @@ export default function Settings() {
 
               <SectionTitle>Tanımlar</SectionTitle>
               <Button variant="secondary" title="Kurs, eğitmen ve sınıfları yönet" onPress={() => router.push('/catalog')} />
+              <Button variant="secondary" title="Öğrenci ve veliler" onPress={() => router.push('/people')} />
+              {isAdmin ? <Button variant="secondary" title="Personel hesapları" onPress={() => router.push('/staff')} /> : null}
 
               <SectionTitle>Kurs türleri</SectionTitle>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

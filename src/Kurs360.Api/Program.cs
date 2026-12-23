@@ -70,7 +70,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseAuthentication();
-app.UseMiddleware<ParentAccessMiddleware>();
+app.UseMiddleware<AccountAccessMiddleware>();
 app.UseAuthorization();
 app.MapControllers();
 

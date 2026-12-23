@@ -16,7 +16,7 @@ namespace Kurs360.Api.Controllers;
 public class PaymentsController(Kurs360DbContext db, CurrentUser user, TimeProvider clock) : ControllerBase
 {
     private const string StaffRoles = $"{nameof(UserRole.Admin)},{nameof(UserRole.Staff)}";
-    private DateOnly Today => DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
+    private DateOnly Today => clock.LocalToday();
 
     public static InstallmentDto ToDto(Installment i, DateOnly today) =>
         new(i.Id, i.EnrollmentId, i.Number, i.DueDate, i.Amount, i.PaidAmount, i.Remaining, i.IsOverdue(today), i.DaysOverdue(today));

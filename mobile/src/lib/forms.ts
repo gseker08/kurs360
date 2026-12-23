@@ -46,7 +46,7 @@ export interface CampaignFormValues {
   startDate: string; endDate: string; maxUses: string; courseIds: string[];
 }
 
-export function buildCampaignRequest(v: CampaignFormValues): { request?: SaveCampaignRequest; errors: FormErrors<CampaignFormValues> } {
+export function buildCampaignRequest(v: CampaignFormValues, isEnabled = true): { request?: SaveCampaignRequest; errors: FormErrors<CampaignFormValues> } {
   const errors: FormErrors<CampaignFormValues> = {};
   if (!v.name.trim()) errors.name = 'Kampanya adı gerekli.';
 
@@ -69,7 +69,7 @@ export function buildCampaignRequest(v: CampaignFormValues): { request?: SaveCam
       name: v.name.trim(), kind: v.kind, discountType: v.discountType, value,
       startDate: v.startDate, endDate: hasEnd ? v.endDate : null,
       courseIds: v.courseIds.length ? v.courseIds : null,
-      maxUses: hasMax ? Number(v.maxUses) : null, isEnabled: true,
+      maxUses: hasMax ? Number(v.maxUses) : null, isEnabled,
     },
   };
 }
@@ -146,12 +146,13 @@ export function buildGuardianRequest(v: GuardianFormValues): { request?: SaveGua
 }
 
 export interface StudentFormValues { fullName: string; phone: string; guardianId: string }
-export function buildStudentRequest(v: StudentFormValues): { request?: SaveStudentRequest; errors: FormErrors<StudentFormValues> } {
+/** Formda doğum tarihi alanı yok; düzenlemede kayıtlı değer korunur. */
+export function buildStudentRequest(v: StudentFormValues, birthDate: string | null = null): { request?: SaveStudentRequest; errors: FormErrors<StudentFormValues> } {
   const errors: FormErrors<StudentFormValues> = {};
   if (!v.fullName.trim()) errors.fullName = 'Ad soyad girin.';
   if (v.phone.trim() && !MOBILE.test(v.phone.trim())) errors.phone = 'Geçerli bir telefon girin.';
   if (Object.keys(errors).length) return { errors };
-  return { errors, request: { fullName: v.fullName.trim(), birthDate: null, phone: v.phone.trim() || null, guardianId: v.guardianId || null } };
+  return { errors, request: { fullName: v.fullName.trim(), birthDate, phone: v.phone.trim() || null, guardianId: v.guardianId || null } };
 }
 
 export interface AccountFormValues { email: string; password: string }

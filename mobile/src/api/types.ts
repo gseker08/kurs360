@@ -43,6 +43,7 @@ export interface Guardian { id: string; fullName: string; phone: string; email: 
 export interface Student { id: string; fullName: string; birthDate: string | null; phone: string | null; guardianId: string | null; guardianName: string | null; hasAccount: boolean }
 export interface SaveGuardianRequest { fullName: string; phone: string; email: string | null }
 export interface SaveStudentRequest { fullName: string; birthDate: string | null; phone: string | null; guardianId: string | null }
+export interface Staff { id: string; fullName: string; email: string; isActive: boolean }
 export interface CreateAccountRequest { email: string; password: string }
 export interface EnrollRequest { studentId: string; courseId: string; campaignId: string | null; installmentCount: number; firstDueDate: string }
 export interface Enrollment {
@@ -56,6 +57,8 @@ export interface LessonSession {
   id: string; courseId: string; courseName: string; instructorId: string; instructorName: string;
   classroomId: string; classroomName: string; startsAt: string; endsAt: string;
   status: SessionStatus; makeUpForSessionId: string | null;
+  /** İptal edilen dersin, hangi haftada olursa olsun, geçerli bir telafisi var. */
+  hasMakeUp: boolean;
 }
 
 export type DayOfWeekName = 'Sunday' | 'Monday' | 'Tuesday' | 'Wednesday' | 'Thursday' | 'Friday' | 'Saturday';
