@@ -3,7 +3,7 @@ import type { Installment, LessonSession, MyInstallment } from '@/api/types';
 
 const lesson = (id: string, startsAt: string, status: LessonSession['status'] = 'Planned'): LessonSession => ({
   id, courseId: 'c', courseName: 'Almanca', instructorId: 'i', instructorName: 'Elif', classroomId: 'r', classroomName: 'Sınıf 2',
-  startsAt, endsAt: startsAt, status, makeUpForSessionId: null,
+  startsAt, endsAt: startsAt, status, makeUpForSessionId: null, hasMakeUp: false,
 });
 
 describe('nextLesson', () => {

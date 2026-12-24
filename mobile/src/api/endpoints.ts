@@ -4,6 +4,10 @@ import type * as T from './types';
 export function createApi(c: ApiClient) {
   return {
     login: (email: string, password: string) => c.post<T.AuthResponse>('/api/auth/login', { email, password }),
+    changePassword: (currentPassword: string, newPassword: string) => c.post<T.AuthResponse>('/api/auth/change-password', { currentPassword, newPassword }),
+    resetGuardianPassword: (id: string, password: string) => c.post<{ email: string }>(`/api/guardians/${id}/account/reset-password`, { password }),
+    resetStudentPassword: (id: string, password: string) => c.post<{ email: string }>(`/api/students/${id}/account/reset-password`, { password }),
+    resetStaffPassword: (id: string, password: string) => c.post<{ email: string }>(`/api/staff/${id}/reset-password`, { password }),
 
     settings: () => c.get<T.InstitutionSettings>('/api/institution/settings'),
     saveSettings: (s: T.InstitutionSettings) => c.put<T.InstitutionSettings>('/api/institution/settings', s),
@@ -29,6 +33,13 @@ export function createApi(c: ApiClient) {
     students: () => c.get<T.Student[]>('/api/students'),
     addGuardian: (r: T.SaveGuardianRequest) => c.post<T.Guardian>('/api/guardians', r),
     addStudent: (r: T.SaveStudentRequest) => c.post<T.Student>('/api/students', r),
+    updateGuardian: (id: string, r: T.SaveGuardianRequest) => c.put<T.Guardian>(`/api/guardians/${id}`, r),
+    deleteGuardian: (id: string) => c.del(`/api/guardians/${id}`),
+    updateStudent: (id: string, r: T.SaveStudentRequest) => c.put<T.Student>(`/api/students/${id}`, r),
+    deleteStudent: (id: string) => c.del(`/api/students/${id}`),
+    staff: () => c.get<T.Staff[]>('/api/staff'),
+    addStaff: (r: { fullName: string } & T.CreateAccountRequest) => c.post<T.Staff>('/api/staff', r),
+    updateStaff: (id: string, r: { fullName: string; isActive: boolean }) => c.put<T.Staff>(`/api/staff/${id}`, r),
     createGuardianAccount: (id: string, r: T.CreateAccountRequest) => c.post<{ email: string }>(`/api/guardians/${id}/account`, r),
     createStudentAccount: (id: string, r: T.CreateAccountRequest) => c.post<{ email: string }>(`/api/students/${id}/account`, r),
     enroll: (r: T.EnrollRequest) => c.post<T.Enrollment>('/api/enrollments', r),
@@ -46,6 +57,7 @@ export function createApi(c: ApiClient) {
     sendLessonReminder: (sessionId: string) => c.post<T.ReminderResult>(`/api/sessions/${sessionId}/whatsapp-reminder`),
     myInstallments: () => c.get<T.MyInstallment[]>('/api/me/installments'),
 
+    campaign: (id: string) => c.get<T.Campaign>(`/api/campaigns/${id}`),
     campaigns: () => c.get<T.Campaign[]>('/api/campaigns'),
     campaignReport: () => c.get<T.CampaignReport[]>('/api/campaigns/report'),
     campaignSuggestions: () => c.get<T.CampaignSuggestion[]>('/api/campaigns/suggestions'),

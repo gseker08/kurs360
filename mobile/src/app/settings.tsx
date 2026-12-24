@@ -24,6 +24,7 @@ export default function Settings() {
   const [override, setOverride] = useState<InstitutionSettings | null>(null);
   const [typeName, setTypeName] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [typeError, setTypeError] = useState<string | null>(null);
 
   const toggle = async (current: InstitutionSettings, key: keyof InstitutionSettings, value: boolean) => {
     const next = { ...current, [key]: value };
@@ -33,7 +34,7 @@ export default function Settings() {
 
   const addType = async () => {
     if (!typeName.trim()) return;
-    try { setError(null); await api.addCourseType(typeName.trim()); setTypeName(''); await q.reload(); } catch (e) { setError(describeError(e)); }
+    try { setTypeError(null); await api.addCourseType(typeName.trim()); setTypeName(''); await q.reload(); } catch (e) { setTypeError(describeError(e)); }
   };
 
   return (
@@ -60,6 +61,8 @@ export default function Settings() {
 
               <SectionTitle>Tanımlar</SectionTitle>
               <Button variant="secondary" title="Kurs, eğitmen ve sınıfları yönet" onPress={() => router.push('/catalog')} />
+              <Button variant="secondary" title="Öğrenci ve veliler" onPress={() => router.push('/people')} />
+              {isAdmin ? <Button variant="secondary" title="Personel hesapları" onPress={() => router.push('/staff')} /> : null}
 
               <SectionTitle>Kurs türleri</SectionTitle>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -72,10 +75,13 @@ export default function Settings() {
                 </View>
               ) : null}
 
+              {typeError ? <ErrorBanner message={typeError} /> : null}
+
               <SectionTitle>Hesap</SectionTitle>
               <Card>
                 <Text style={styles.name}>{session?.fullName}</Text>
                 <Text style={styles.meta}>{session?.role === 'Admin' ? 'Yönetici' : 'Personel'}</Text>
+                <Button variant="secondary" title="Şifre değiştir" onPress={() => router.push('/change-password')} />
                 <Button variant="secondary" title="Çıkış yap" onPress={() => { void logout(); }} />
               </Card>
             </>

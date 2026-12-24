@@ -31,7 +31,7 @@ public class DemoController(Kurs360DbContext db, CurrentUser user, IPasswordHash
             return Conflict(new { error = "email_taken", message = "Demo veli hesabı başka bir kurumda zaten var." });
 
         var inst = user.InstitutionId!.Value;
-        var today = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
+        var today = clock.LocalToday();
         var types = await db.CourseTypes.ToDictionaryAsync(t => t.Name, ct);
 
         var rooms = new[] { new Classroom { InstitutionId = inst, Name = "Sınıf 1", Capacity = 12 }, new Classroom { InstitutionId = inst, Name = "Sınıf 2", Capacity = 10 }, new Classroom { InstitutionId = inst, Name = "Atölye", Capacity = 8 } };

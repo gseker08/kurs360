@@ -32,9 +32,14 @@ export default function FamilyHome() {
         subtitle={formatDayLong(now)}
         title={`Merhaba, ${firstName}`}
         right={
-          <Pressable accessibilityRole="button" accessibilityLabel="Çıkış yap" onPress={() => { void logout(); }} style={styles.iconBtn}>
-            <Ionicons name="log-out-outline" size={20} color={colors.text} />
-          </Pressable>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Şifre değiştir" onPress={() => router.push('/change-password')} style={styles.iconBtn}>
+              <Ionicons name="key-outline" size={20} color={colors.text} />
+            </Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="Çıkış yap" onPress={() => { void logout(); }} style={styles.iconBtn}>
+              <Ionicons name="log-out-outline" size={20} color={colors.text} />
+            </Pressable>
+          </View>
         }
       />
       <Async q={q}>

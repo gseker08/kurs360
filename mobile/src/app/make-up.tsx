@@ -20,7 +20,7 @@ export default function MakeUp() {
   const [classroomId, setClassroomId] = useState<string | null>(null);
   const [errors, setErrors] = useState<FormErrors<MakeUpFormValues>>({});
   const [apiError, setApiError] = useState<string | null>(null);
-  const [conflict, setConflict] = useState<{ lines: string[]; free: Classroom[] } | null>(null);
+  const [conflict, setConflict] = useState<{ lines: string[]; free: Classroom[]; instructorBusy: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
 
   const submit = async () => {
@@ -33,7 +33,7 @@ export default function MakeUp() {
       router.back();
     } catch (err) {
       if (err instanceof ApiError && err.status === 409 && isConflictResponse(err.body)) {
-        setConflict({ lines: describeConflicts(err.body), free: err.body.freeClassrooms });
+        setConflict({ lines: describeConflicts(err.body), free: err.body.freeClassrooms, instructorBusy: err.body.conflicts.some((c) => c.reason === 'Instructor') });
       } else setApiError(describeError(err));
     } finally { setBusy(false); }
   };
@@ -50,7 +50,9 @@ export default function MakeUp() {
         <Card tone="warn">
           <Text style={{ fontSize: 13, fontWeight: '600', color: '#7C2D12' }}>Çakışma var, telafi kaydedilmedi</Text>
           {conflict.lines.slice(0, 5).map((l) => <Text key={l} style={{ fontSize: 12, color: '#7C2D12' }}>{l}</Text>)}
-          {conflict.free.length > 0 ? (
+          {conflict.instructorBusy ? (
+            <Text style={{ fontSize: 12, color: '#7C2D12' }}>Eğitmen o saatte başka derste; saati değiştirin.</Text>
+          ) : conflict.free.length > 0 ? (
             <>
               <Text style={{ fontSize: 12, color: '#7C2D12' }}>O saatte boş sınıflar (dokunup seçin):</Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>

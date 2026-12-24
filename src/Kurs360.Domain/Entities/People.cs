@@ -36,6 +36,8 @@ public class AppUser : TenantEntity
     /// <summary>Rol Student ise bağlı öğrenci kaydı.</summary>
     public Guid? StudentId { get; set; }
     public bool IsActive { get; set; } = true;
+    /// <summary>Şifre her değiştiğinde artar; eski sürümle verilmiş token'lar geçersiz olur.</summary>
+    public int TokenVersion { get; set; }
 
     public bool IsParentOrStudent => Role is UserRole.Guardian or UserRole.Student;
 }

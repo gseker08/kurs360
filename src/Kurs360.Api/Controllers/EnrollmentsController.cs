@@ -18,7 +18,7 @@ public class EnrollmentsController(Kurs360DbContext db, CurrentUser user, TimePr
     [HttpPost]
     public async Task<ActionResult<EnrollmentDto>> Enroll(EnrollRequest req, CancellationToken ct)
     {
-        var today = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
+        var today = clock.LocalToday();
 
         var student = await db.Students.AsNoTracking().FirstOrDefaultAsync(s => s.Id == req.StudentId, ct);
         if (student is null) return BadRequest(new { error = "unknown_student", message = "Öğrenci bulunamadı." });
@@ -59,7 +59,7 @@ public class EnrollmentsController(Kurs360DbContext db, CurrentUser user, TimePr
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<EnrollmentDto>> Get(Guid id, CancellationToken ct)
     {
-        var today = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
+        var today = clock.LocalToday();
         var dto = await Load(id, today, ct);
         return dto is null ? NotFound() : dto;
     }

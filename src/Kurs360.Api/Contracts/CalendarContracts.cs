@@ -19,10 +19,11 @@ public record SaveCourseRequest(
     DateOnly StartDate,
     DateOnly? EndDate);
 
+/// <summary>HasMakeUp: iptal edilen ders (ya da iptal edilen telafinin asıl dersi) için, hangi haftada olursa olsun, geçerli bir telafi var.</summary>
 public record SessionDto(
     Guid Id, Guid CourseId, string CourseName, Guid InstructorId, string InstructorName,
     Guid ClassroomId, string ClassroomName, DateTime StartsAt, DateTime EndsAt,
-    SessionStatus Status, Guid? MakeUpForSessionId);
+    SessionStatus Status, Guid? MakeUpForSessionId, bool HasMakeUp);
 
 /// <summary>Haftalık tekrar. Gün seçilmezse ilk dersin günü kullanılır.</summary>
 public record RepeatRule(List<DayOfWeek>? DaysOfWeek, DateOnly Until);

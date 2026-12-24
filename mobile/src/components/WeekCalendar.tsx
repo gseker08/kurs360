@@ -99,7 +99,7 @@ export function WeekCalendar({ canManage }: { canManage: boolean }) {
                       {cancelled ? <Pill tone="bad" label="İptal" /> : s.makeUpForSessionId ? <Pill tone="info" label="Telafi" /> : null}
                     </View>
  {canManage && whatsApp && s.status === 'Planned' ? <Button small variant="secondary" title="Veliye hatırlat" onPress={() => remind(s)} /> : null}
- {canManage && cancelled && !sessions.some((x) => x.makeUpForSessionId === s.id && x.status !== 'Cancelled') ? (
+ {canManage && cancelled && !s.hasMakeUp ? (
                       <Button small variant="secondary" title="Telafi planla" onPress={() => router.push({ pathname: '/make-up', params: { sessionId: s.id, course: s.courseName, when: `${formatDayMonth(s.startsAt.slice(0, 10))} ${formatTime(s.startsAt)}` } })} />
                     ) : null}
                     {canManage && s.status === 'Planned' ? <Button small variant="danger" title="Dersi iptal et" onPress={() => cancel(s)} /> : null}

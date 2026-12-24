@@ -13,7 +13,7 @@ export class ApiError extends Error {
 export interface ClientOptions {
   baseUrl: string;
   getToken: () => string | null;
-  /** 401 geldiğinde (süresi dolmuş ya da geçersiz oturum) çağrılır. */
+  /** Oturum artık kullanılamadığında çağrılır: 401 ya da kurum veli/öğrenci erişimini kapattığında. */
   onUnauthorized?: () => void;
   fetchImpl?: typeof fetch;
 }
@@ -55,9 +55,10 @@ export function createClient(opts: ClientOptions) {
       try { json = JSON.parse(text); } catch { /* JSON olmayan gövde */ }
     }
 
-    if (res.status === 401 && token) opts.onUnauthorized?.();
     if (!res.ok) {
       const b = (json ?? {}) as { error?: string; message?: string };
+      // Şifre değişirken eski token'la yolda olan istek 401 alabilir; yeni oturumu düşürmesin.
+      if (token && token === opts.getToken() && (res.status === 401 || b.error === 'parent_access_disabled')) opts.onUnauthorized?.();
       throw new ApiError(res.status, b.error ?? `http_${res.status}`, b.message ?? 'Beklenmeyen bir hata oluştu.', json);
     }
     return json as T;

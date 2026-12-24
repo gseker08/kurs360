@@ -14,17 +14,17 @@ namespace Kurs360.Api.Controllers;
 [Authorize]
 public class DashboardController(Kurs360DbContext db, TimeProvider clock) : ControllerBase
 {
-    private DateOnly UtcToday => DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
+    private DateOnly Today => clock.LocalToday();
 
     /// <summary>
     /// Yönetici ana ekranı. Mobil istemci, kurumun yerel gününü <c>date</c> ile gönderir
-    /// (verilmezse UTC günü kullanılır).
+    /// (verilmezse Türkiye günü kullanılır).
     /// </summary>
     [HttpGet("dashboard")]
     [Authorize(Roles = $"{nameof(UserRole.Admin)},{nameof(UserRole.Staff)}")]
     public async Task<DashboardDto> Dashboard([FromQuery] DateOnly? date, CancellationToken ct)
     {
-        var day = date ?? UtcToday;
+        var day = date ?? Today;
         var from = day.ToDateTime(TimeOnly.MinValue);
         var to = from.AddDays(1);
 
@@ -66,7 +66,7 @@ public class DashboardController(Kurs360DbContext db, TimeProvider clock) : Cont
     [Authorize(Roles = $"{nameof(UserRole.Guardian)},{nameof(UserRole.Student)}")]
     public async Task<List<CampaignBriefDto>> MyCampaigns(CancellationToken ct)
     {
-        var today = UtcToday;
+        var today = Today;
         var used = await db.Enrollments.AsNoTracking().Where(e => e.CampaignId != null)
             .GroupBy(e => e.CampaignId!.Value).Select(g => new { Id = g.Key, Count = g.Count() })
             .ToDictionaryAsync(x => x.Id, x => x.Count, ct);

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useAuth } from '@/auth/AuthContext';
-import type { CampaignKind, DiscountType } from '@/api/types';
+import type { Campaign, CampaignKind, DiscountType } from '@/api/types';
 import { Async, Button, Chip, ErrorBanner, Field, Screen } from '@/components/ui';
 import { toDateString } from '@/lib/dates';
 import { CAMPAIGN_KIND_LABEL } from '@/lib/format';
@@ -12,12 +12,27 @@ import { colors } from '@/theme';
 
 const KINDS: CampaignKind[] = ['General', 'EarlyBird', 'Sibling', 'Referral', 'EmptySeat'];
 
+/** `id` verilirse var olan kampanyayı düzenler, yoksa yenisini oluşturur (öneriden gelen değerlerle dolu olabilir). */
 export default function CampaignForm() {
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  return id ? <EditCampaign id={id} /> : <Form />;
+}
+
+function EditCampaign({ id }: { id: string }) {
+  const { api } = useAuth();
+  const q = useQuery(() => api.campaign(id), [id]);
+  return q.data ? <Form existing={q.data} /> : <Screen edges={['bottom']}><Async q={q}>{() => null}</Async></Screen>;
+}
+
+function Form({ existing }: { existing?: Campaign }) {
   const params = useLocalSearchParams<{ name?: string; percent?: string; courseId?: string; kind?: CampaignKind }>();
   const { api } = useAuth();
   const router = useRouter();
   const courses = useQuery(() => api.courses(), []);
-  const [v, setV] = useState<CampaignFormValues>({
+  const [v, setV] = useState<CampaignFormValues>(existing ? {
+    name: existing.name, kind: existing.kind, discountType: existing.discountType, value: String(existing.value).replace('.', ','),
+    startDate: existing.startDate, endDate: existing.endDate ?? '', maxUses: existing.maxUses ? String(existing.maxUses) : '', courseIds: existing.courseIds,
+  } : {
     name: params.name ?? '', kind: params.kind ?? 'General', discountType: 'Percentage', value: params.percent ?? '',
     startDate: toDateString(new Date()), endDate: '', maxUses: '', courseIds: params.courseId ? [params.courseId] : [],
   });
@@ -29,15 +44,16 @@ export default function CampaignForm() {
   const toggleCourse = (id: string) => set('courseIds', v.courseIds.includes(id) ? v.courseIds.filter((x) => x !== id) : [...v.courseIds, id]);
 
   const submit = async () => {
-    const { request, errors: e } = buildCampaignRequest(v);
+    const { request, errors: e } = buildCampaignRequest(v, existing?.isEnabled ?? true);
     setErrors(e); setApiError(null);
     if (!request) return;
     setBusy(true);
-    try { await api.saveCampaign(request); router.back(); } catch (err) { setApiError(describeError(err)); } finally { setBusy(false); }
+    try { await api.saveCampaign(request, existing?.id); router.back(); } catch (err) { setApiError(describeError(err)); } finally { setBusy(false); }
   };
 
   return (
     <Screen edges={['bottom']}>
+      {existing && existing.usedCount > 0 ? <Text style={{ fontSize: 12, color: colors.muted }}>Bu kampanyayla {existing.usedCount} kayıt yapılmış. Değişiklik yalnızca yeni kayıtları etkiler.</Text> : null}
       <Field label="Kampanya adı" value={v.name} onChangeText={(t) => set('name', t)} error={errors.name} />
       <View style={{ gap: 6 }}>
         <Text style={{ fontSize: 13, fontWeight: '500', color: colors.text }}>Tür</Text>
@@ -70,7 +86,7 @@ export default function CampaignForm() {
         </Async>
       </View>
       {apiError ? <ErrorBanner message={apiError} /> : null}
-      <Button title="Kampanyayı oluştur" onPress={submit} loading={busy} />
+      <Button title={existing ? 'Değişiklikleri kaydet' : 'Kampanyayı oluştur'} onPress={submit} loading={busy} />
     </Screen>
   );
 }

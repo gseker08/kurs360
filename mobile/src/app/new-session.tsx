@@ -31,7 +31,7 @@ export default function NewSession() {
   });
   const [errors, setErrors] = useState<FormErrors<SessionFormValues>>({});
   const [apiError, setApiError] = useState<string | null>(null);
-  const [conflict, setConflict] = useState<{ lines: string[]; free: Classroom[] } | null>(null);
+  const [conflict, setConflict] = useState<{ lines: string[]; free: Classroom[]; instructorBusy: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
 
   const set = <K extends keyof SessionFormValues>(k: K, value: SessionFormValues[K]) => setV((p) => ({ ...p, [k]: value }));
@@ -46,7 +46,7 @@ export default function NewSession() {
       await api.createSessions(request);
       router.back();
     } catch (err) {
-      if (err instanceof ApiError && isConflictResponse(err.body)) setConflict({ lines: describeConflicts(err.body), free: err.body.freeClassrooms });
+      if (err instanceof ApiError && isConflictResponse(err.body)) setConflict({ lines: describeConflicts(err.body), free: err.body.freeClassrooms, instructorBusy: err.body.conflicts.some((c) => c.reason === 'Instructor') });
       else setApiError(describeError(err));
     } finally { setBusy(false); }
   };
@@ -91,7 +91,9 @@ export default function NewSession() {
                 <Text style={{ fontSize: 13, fontWeight: '600', color: '#7C2D12' }}>Çakışma var, hiçbir ders kaydedilmedi</Text>
                 {conflict.lines.slice(0, 5).map((l) => <Text key={l} style={{ fontSize: 12, color: '#7C2D12' }}>{l}</Text>)}
                 {conflict.lines.length > 5 ? <Text style={{ fontSize: 12, color: '#7C2D12' }}>… ve {conflict.lines.length - 5} çakışma daha</Text> : null}
-                {conflict.free.length > 0 ? (
+                {conflict.instructorBusy ? (
+            <Text style={{ fontSize: 12, color: '#7C2D12' }}>Eğitmen o saatte başka derste; saati ya da eğitmeni değiştirin.</Text>
+          ) : conflict.free.length > 0 ? (
                   <>
                     <Text style={{ fontSize: 12, color: '#7C2D12' }}>O saatlerde boş sınıflar (dokunup seçin):</Text>
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>

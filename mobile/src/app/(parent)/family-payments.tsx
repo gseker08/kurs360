@@ -44,12 +44,14 @@ export default function FamilyPayments() {
                   <Text style={styles.amount}>{formatTry(g.remaining)}</Text>
                 </View>
                 {g.installments.map((i) => (
-                  <View key={i.id} style={[styles.between, styles.line]}>
+                  <View key={i.id} style={[styles.line, { gap: 8 }]}>
+                  <View style={styles.between}>
                     <Text style={styles.name}>{i.number}. taksit</Text>
                     <Text style={styles.meta}>{formatDayMonth(i.dueDate)}</Text>
                     <Text style={styles.name}>{formatTry(i.amount)}</Text>
-                    {online && i.remaining > 0 ? <Button small title="Kartla öde" loading={payingId === i.id} onPress={() => { void payOnline(i.id); }} /> : null}
                     {i.remaining <= 0 ? <Pill tone="good" label="Ödendi" /> : i.isOverdue ? <Pill tone="bad" label={`${i.daysOverdue} gün gecikti`} /> : i.paidAmount > 0 ? <Pill tone="warn" label={`Kalan ${formatTry(i.remaining)}`} /> : <Pill tone="neutral" label="Bekliyor" />}
+                  </View>
+                  {online && i.remaining > 0 ? <Button small title="Kartla öde" loading={payingId === i.id} onPress={() => { void payOnline(i.id); }} /> : null}
                   </View>
                 ))}
               </Card>

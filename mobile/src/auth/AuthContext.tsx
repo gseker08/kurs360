@@ -16,6 +16,8 @@ interface AuthValue {
   isAdmin: boolean;
   api: Api;
   login: (email: string, password: string) => Promise<void>;
+  /** Şifreyi değiştirir; bu cihaz yeni token ile oturumda kalır, diğerleri düşer. */
+  changePassword: (current: string, next: string) => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -52,20 +54,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     })();
   }, []);
 
-  const login = useCallback(async (email: string, password: string) => {
-    const res = await api.login(email.trim(), password);
+  const start = useCallback(async (res: AuthResponse) => {
     tokenRef.current = res.token;
     await saveSession(res);
     setSession(res);
     setStatus('signedIn');
-  }, [api]);
+  }, []);
+
+  const login = useCallback(async (email: string, password: string) => {
+    await start(await api.login(email.trim(), password));
+  }, [api, start]);
+
+  const changePassword = useCallback(async (current: string, next: string) => {
+    await start(await api.changePassword(current, next));
+  }, [api, start]);
 
   const value = useMemo<AuthValue>(() => ({
-    status, session, api, login, logout,
+    status, session, api, login, changePassword, logout,
     isStaff: isStaffRole(session?.role),
     isParent: isParentRole(session?.role),
     isAdmin: session?.role === 'Admin',
-  }), [status, session, api, login, logout]);
+  }), [status, session, api, login, changePassword, logout]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

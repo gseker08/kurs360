@@ -55,10 +55,15 @@ function useSave(onSaved: () => Promise<unknown> | void) {
     setBusy(true); setError(null);
     try { await fn(); reset(); await onSaved(); } catch (e) { setError(describeError(e)); } finally { setBusy(false); }
   };
+  // Silme düğmesi listede, form hatası sayfanın altında: silinemezse nedeni ekran dışında kalmasın diye uyarıyla göster.
+  const del = async (remove: () => Promise<unknown>) => {
+    try { await remove(); } catch (e) { Alert.alert('Silinemedi', describeError(e)); return; }
+    await onSaved();
+  };
   const confirmDelete = (what: string, remove: () => Promise<unknown>) => {
     Alert.alert('Silinsin mi?', `${what} silinecek. Bu işlem geri alınamaz.`, [
       { text: 'Vazgeç', style: 'cancel' },
-      { text: 'Sil', style: 'destructive', onPress: () => { void run(remove, () => {}); } },
+      { text: 'Sil', style: 'destructive', onPress: () => { void del(remove); } },
     ]);
   };
   return { error, busy, run, confirmDelete };
@@ -76,6 +81,7 @@ function Actions({ onEdit, onDelete }: { onEdit: () => void; onDelete: () => voi
 function Classrooms({ list, onSaved }: { list: { id: string; name: string; capacity: number }[]; onSaved: () => Promise<unknown> | void }) {
   const { api } = useAuth();
   const [v, setV] = useState({ name: '', capacity: '' });
+  // Düzenlerken liste gizlenir; yoksa form uzun listenin altında, ekran dışında kalır.
   const [editingId, setEditingId] = useState<string | null>(null);
   const [errors, setErrors] = useState<FormErrors<typeof v>>({});
   const s = useSave(onSaved);
@@ -89,8 +95,8 @@ function Classrooms({ list, onSaved }: { list: { id: string; name: string; capac
   };
   return (
     <>
-      <SectionTitle>Sınıflar</SectionTitle>
-      {list.length === 0 ? <Empty>Henüz sınıf yok.</Empty> : list.map((c) => (
+      {editingId ? null : <SectionTitle>Sınıflar</SectionTitle>}
+      {editingId ? null : list.length === 0 ? <Empty>Henüz sınıf yok.</Empty> : list.map((c) => (
         <Card key={c.id}>
           <Text style={styles.name}>{c.name}</Text><Text style={styles.meta}>Kapasite: {c.capacity}</Text>
           <Actions onEdit={() => { setEditingId(c.id); setV({ name: c.name, capacity: String(c.capacity) }); setErrors({}); }}
@@ -124,8 +130,8 @@ function Instructors({ list, onSaved }: { list: { id: string; fullName: string; 
   };
   return (
     <>
-      <SectionTitle>Eğitmenler</SectionTitle>
-      {list.length === 0 ? <Empty>Henüz eğitmen yok.</Empty> : list.map((i) => (
+      {editingId ? null : <SectionTitle>Eğitmenler</SectionTitle>}
+      {editingId ? null : list.length === 0 ? <Empty>Henüz eğitmen yok.</Empty> : list.map((i) => (
         <Card key={i.id}>
           <Text style={styles.name}>{i.fullName}</Text>
           {i.phone || i.email ? <Text style={styles.meta}>{[i.phone, i.email].filter(Boolean).join(' · ')}</Text> : null}
@@ -165,8 +171,8 @@ function Courses({ data, onSaved }: { data: { courses: Course[]; types: { id: st
   };
   return (
     <>
-      <SectionTitle>Kurslar</SectionTitle>
-      {data.courses.length === 0 ? <Empty>Henüz kurs yok.</Empty> : data.courses.map((c) => (
+      {editingId ? null : <SectionTitle>Kurslar</SectionTitle>}
+      {editingId ? null : data.courses.length === 0 ? <Empty>Henüz kurs yok.</Empty> : data.courses.map((c) => (
         <Card key={c.id}>
           <Text style={styles.name}>{c.name}</Text>
           <Text style={styles.meta}>

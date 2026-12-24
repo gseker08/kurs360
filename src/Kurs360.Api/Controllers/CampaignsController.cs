@@ -14,7 +14,7 @@ namespace Kurs360.Api.Controllers;
 [Authorize(Roles = $"{nameof(UserRole.Admin)},{nameof(UserRole.Staff)}")]
 public class CampaignsController(Kurs360DbContext db, CurrentUser user, TimeProvider clock) : ControllerBase
 {
-    private DateOnly Today => DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
+    private DateOnly Today => clock.LocalToday();
 
     [HttpGet]
     public async Task<List<CampaignDto>> List([FromQuery] CampaignStatus? status, CancellationToken ct)
@@ -93,7 +93,7 @@ public class CampaignsController(Kurs360DbContext db, CurrentUser user, TimeProv
         var enrolled = await db.Enrollments.AsNoTracking().Where(e => e.Status == EnrollmentStatus.Active)
             .GroupBy(e => e.CourseId).Select(g => new { CourseId = g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.CourseId, x => x.Count, ct);
         var activeCampaigns = (await LoadAsync(null, ct)).Where(c => c.Status == CampaignStatus.Active).ToList();
-        var now = clock.GetUtcNow().UtcDateTime;
+        var now = clock.LocalNow(); // ders saatleri yerel tutulur
         var nextSessions = await db.LessonSessions.AsNoTracking()
             .Where(s => s.Status == SessionStatus.Planned && s.StartsAt >= now)
             .GroupBy(s => s.CourseId).Select(g => new { CourseId = g.Key, Next = g.Min(s => s.StartsAt) })

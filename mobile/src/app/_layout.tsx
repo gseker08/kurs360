@@ -16,6 +16,8 @@ function Routes() {
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="login" />
+        {/* Girişte "index" de kapanır ve yönlendirici rolün ilk ekranına (yönetici ya da veli) kendisi geçer. */}
+        <Stack.Screen name="index" />
       </Stack.Protected>
       <Stack.Protected guard={signedIn && isStaff}>
         <Stack.Screen name="(admin)" />
@@ -28,10 +30,15 @@ function Routes() {
         <Stack.Screen name="record-payment" options={{ ...modal, title: 'Tahsilat gir' }} />
       </Stack.Protected>
       <Stack.Protected guard={signedIn && isAdmin}>
-        <Stack.Screen name="campaign-form" options={{ ...modal, title: 'Yeni kampanya' }} />
+        <Stack.Screen name="campaign-form" options={({ route }) => ({ ...modal, title: (route.params as { id?: string } | undefined)?.id ? 'Kampanyayı düzenle' : 'Yeni kampanya' })} />
+        <Stack.Screen name="staff" options={{ headerShown: true, title: 'Personel hesapları', headerTintColor: colors.text }} />
       </Stack.Protected>
       <Stack.Protected guard={signedIn && isParent}>
         <Stack.Screen name="(parent)" />
+      </Stack.Protected>
+      {/* Rol ekranlarından sonra gelmeli: girişten sonra ilk açık ekran gösterilir. */}
+      <Stack.Protected guard={signedIn}>
+        <Stack.Screen name="change-password" options={{ ...modal, title: 'Şifre değiştir' }} />
       </Stack.Protected>
     </Stack>
   );

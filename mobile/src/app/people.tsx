@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '@/auth/AuthContext';
 import type { Guardian, Student } from '@/api/types';
+import { ResetPassword } from '@/components/ResetPassword';
 import { Async, Button, Card, Chip, Empty, ErrorBanner, Field, Pill, Screen, SectionTitle } from '@/components/ui';
 import { buildAccountRequest, buildGuardianRequest, buildStudentRequest, type FormErrors } from '@/lib/forms';
 import { describeError, useQuery } from '@/lib/useQuery';
@@ -47,7 +48,7 @@ function AccountForm({ person, create, onDone }: { person: string; create: (r: {
   };
   return (
     <View style={{ gap: 8 }}>
-      <Text style={styles.meta}>{person} için uygulama girişi. Bu bilgileri kişiye iletin; şifreyi kişi sonra değiştiremez, bu yüzden güçlü bir şifre verin.</Text>
+      <Text style={styles.meta}>{person} için uygulama girişi. Bu bilgileri kişiye iletin; kişi şifresini sonra uygulamadan değiştirebilir.</Text>
       {error ? <ErrorBanner message={error} /> : null}
       <Field label="E-posta" value={v.email} onChangeText={(t) => setV({ ...v, email: t })} error={errors.email} autoCapitalize="none" keyboardType="email-address" />
       <Field label="Şifre (en az 8 karakter)" value={v.password} onChangeText={(t) => setV({ ...v, password: t })} error={errors.password} autoCapitalize="none" secureTextEntry />
@@ -55,6 +56,29 @@ function AccountForm({ person, create, onDone }: { person: string; create: (r: {
         <Button small title="Hesabı oluştur" onPress={submit} loading={busy} />
         <Button small variant="secondary" title="Vazgeç" onPress={onDone} />
       </View>
+    </View>
+  );
+}
+
+/** Kaydı onay alarak siler; silinemezse nedenini (ör. kurs kaydı var) uyarıyla gösterir. */
+function confirmDelete(name: string, hasAccount: boolean, remove: () => Promise<unknown>, onDone: () => void) {
+  Alert.alert('Silinsin mi?', `${name}${hasAccount ? ' ve uygulama girişi' : ''} silinecek. Bu işlem geri alınamaz.`, [
+    { text: 'Vazgeç', style: 'cancel' },
+    {
+      text: 'Sil', style: 'destructive',
+      onPress: async () => {
+        try { await remove(); } catch (e) { Alert.alert('Silinemedi', describeError(e)); return; }
+        onDone();
+      },
+    },
+  ]);
+}
+
+function Actions({ onEdit, onDelete }: { onEdit: () => void; onDelete: () => void }) {
+  return (
+    <View style={{ flexDirection: 'row', gap: 8 }}>
+      <Button small variant="secondary" title="Düzenle" onPress={onEdit} />
+      <Button small variant="danger" title="Sil" onPress={onDelete} />
     </View>
   );
 }
@@ -67,34 +91,41 @@ function Guardians({ list, onSaved }: { list: Guardian[]; onSaved: () => Promise
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [accountFor, setAccountFor] = useState<string | null>(null);
+  // Düzenlerken liste gizlenir; yoksa form uzun listenin altında, ekran dışında kalır.
+  const [editing, setEditing] = useState<string | null>(null);
+  const reset = () => { setV(empty); setEditing(null); setErrors({}); setError(null); };
 
   const submit = async () => {
     const r = buildGuardianRequest(v);
     setErrors(r.errors); setError(null);
     if (!r.request) return;
     setBusy(true);
-    try { await api.addGuardian(r.request); setV(empty); await onSaved(); } catch (e) { setError(describeError(e)); } finally { setBusy(false); }
+    try { await (editing ? api.updateGuardian(editing, r.request) : api.addGuardian(r.request)); reset(); await onSaved(); } catch (e) { setError(describeError(e)); } finally { setBusy(false); }
   };
 
   return (
     <>
-      <SectionTitle>Veliler</SectionTitle>
-      {list.length === 0 ? <Empty>Henüz veli yok.</Empty> : list.map((g) => (
+      {editing ? null : <SectionTitle>Veliler</SectionTitle>}
+      {editing ? null : list.length === 0 ? <Empty>Henüz veli yok.</Empty> : list.map((g) => (
         <Card key={g.id}>
           <View style={styles.between}>
             <View style={{ flex: 1, gap: 2 }}><Text style={styles.name}>{g.fullName}</Text><Text style={styles.meta}>{g.phone}{g.email ? ` · ${g.email}` : ''}</Text></View>
             {g.hasAccount ? <Pill tone="good" label="Girişi var" /> : null}
           </View>
+          <Actions onEdit={() => { setEditing(g.id); setV({ fullName: g.fullName, phone: g.phone, email: g.email ?? '' }); setErrors({}); setError(null); }}
+            onDelete={() => confirmDelete(g.fullName, g.hasAccount, () => api.deleteGuardian(g.id), () => { if (editing === g.id) reset(); void onSaved(); })} />
+          {g.hasAccount ? <ResetPassword reset={(p) => api.resetGuardianPassword(g.id, p)} /> : null}
           {!g.hasAccount && accountFor !== g.id ? <Button small variant="secondary" title="Uygulama girişi oluştur" onPress={() => setAccountFor(g.id)} /> : null}
           {accountFor === g.id ? <AccountForm person={g.fullName} create={(r) => api.createGuardianAccount(g.id, r)} onDone={() => { setAccountFor(null); void onSaved(); }} /> : null}
         </Card>
       ))}
-      <SectionTitle>Yeni veli</SectionTitle>
+      <SectionTitle>{editing ? 'Veliyi düzenle' : 'Yeni veli'}</SectionTitle>
       {error ? <ErrorBanner message={error} /> : null}
       <Field label="Ad soyad" value={v.fullName} onChangeText={(t) => setV({ ...v, fullName: t })} error={errors.fullName} />
       <Field label="Cep telefonu" value={v.phone} onChangeText={(t) => setV({ ...v, phone: t })} error={errors.phone} keyboardType="phone-pad" />
       <Field label="E-posta (isteğe bağlı)" value={v.email} onChangeText={(t) => setV({ ...v, email: t })} error={errors.email} keyboardType="email-address" autoCapitalize="none" />
-      <Button title="Veliyi ekle" onPress={submit} loading={busy} />
+      <Button title={editing ? 'Değişiklikleri kaydet' : 'Veliyi ekle'} onPress={submit} loading={busy} />
+      {editing ? <Button variant="secondary" title="Vazgeç" onPress={reset} /> : null}
     </>
   );
 }
@@ -107,29 +138,34 @@ function Students({ list, guardians, onSaved }: { list: Student[]; guardians: Gu
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [accountFor, setAccountFor] = useState<string | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
+  const reset = () => { setV(empty); setEditing(null); setErrors({}); setError(null); };
 
   const submit = async () => {
-    const r = buildStudentRequest(v);
+    const r = buildStudentRequest(v, list.find((s) => s.id === editing)?.birthDate ?? null);
     setErrors(r.errors); setError(null);
     if (!r.request) return;
     setBusy(true);
-    try { await api.addStudent(r.request); setV(empty); await onSaved(); } catch (e) { setError(describeError(e)); } finally { setBusy(false); }
+    try { await (editing ? api.updateStudent(editing, r.request) : api.addStudent(r.request)); reset(); await onSaved(); } catch (e) { setError(describeError(e)); } finally { setBusy(false); }
   };
 
   return (
     <>
-      <SectionTitle>Öğrenciler</SectionTitle>
-      {list.length === 0 ? <Empty>Henüz öğrenci yok.</Empty> : list.map((s) => (
+      {editing ? null : <SectionTitle>Öğrenciler</SectionTitle>}
+      {editing ? null : list.length === 0 ? <Empty>Henüz öğrenci yok.</Empty> : list.map((s) => (
         <Card key={s.id}>
           <View style={styles.between}>
             <View style={{ flex: 1, gap: 2 }}><Text style={styles.name}>{s.fullName}</Text><Text style={styles.meta}>{s.guardianName ? `Veli: ${s.guardianName}` : 'Velisi yok'}</Text></View>
             {s.hasAccount ? <Pill tone="good" label="Girişi var" /> : null}
           </View>
+          <Actions onEdit={() => { setEditing(s.id); setV({ fullName: s.fullName, phone: s.phone ?? '', guardianId: s.guardianId ?? '' }); setErrors({}); setError(null); }}
+            onDelete={() => confirmDelete(s.fullName, s.hasAccount, () => api.deleteStudent(s.id), () => { if (editing === s.id) reset(); void onSaved(); })} />
+          {s.hasAccount ? <ResetPassword reset={(p) => api.resetStudentPassword(s.id, p)} /> : null}
           {!s.hasAccount && accountFor !== s.id ? <Button small variant="secondary" title="Öğrenci girişi oluştur" onPress={() => setAccountFor(s.id)} /> : null}
           {accountFor === s.id ? <AccountForm person={s.fullName} create={(r) => api.createStudentAccount(s.id, r)} onDone={() => { setAccountFor(null); void onSaved(); }} /> : null}
         </Card>
       ))}
-      <SectionTitle>Yeni öğrenci</SectionTitle>
+      <SectionTitle>{editing ? 'Öğrenciyi düzenle' : 'Yeni öğrenci'}</SectionTitle>
       {error ? <ErrorBanner message={error} /> : null}
       <Field label="Ad soyad" value={v.fullName} onChangeText={(t) => setV({ ...v, fullName: t })} error={errors.fullName} />
       <Field label="Telefon (isteğe bağlı)" value={v.phone} onChangeText={(t) => setV({ ...v, phone: t })} error={errors.phone} keyboardType="phone-pad" />
@@ -140,7 +176,8 @@ function Students({ list, guardians, onSaved }: { list: Student[]; guardians: Gu
           {guardians.map((g) => <Chip key={g.id} label={g.fullName} selected={v.guardianId === g.id} onPress={() => setV({ ...v, guardianId: g.id })} />)}
         </View>
       )}
-      <Button title="Öğrenciyi ekle" onPress={submit} loading={busy} />
+      <Button title={editing ? 'Değişiklikleri kaydet' : 'Öğrenciyi ekle'} onPress={submit} loading={busy} />
+      {editing ? <Button variant="secondary" title="Vazgeç" onPress={reset} /> : null}
     </>
   );
 }

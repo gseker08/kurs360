@@ -61,7 +61,7 @@ public class PaymentDomainTests
 public class PaymentsApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
-    private static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
+    private static DateOnly Today => Kurs360.Api.LocalClock.LocalToday(TimeProvider.System);
 
     private sealed record Ctx(HttpClient Client, AuthResponse Admin, CourseTypeDto Type);
 
