@@ -20,7 +20,8 @@ public class TokenService(IOptions<JwtOptions> options, TimeProvider clock)
             new(ClaimTypes.Name, user.FullName),
             new(ClaimTypes.Email, user.Email),
             new(ClaimTypes.Role, user.Role.ToString()),
-            new(Kurs360Claims.InstitutionId, user.InstitutionId.ToString())
+            new(Kurs360Claims.InstitutionId, user.InstitutionId.ToString()),
+            new(Kurs360Claims.TokenVersion, user.TokenVersion.ToString())
         };
         var creds = new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_o.Key)), SecurityAlgorithms.HmacSha256);
         var token = new JwtSecurityToken(_o.Issuer, _o.Audience, claims, expires: expires, signingCredentials: creds);

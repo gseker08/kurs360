@@ -133,6 +133,24 @@ public class PeopleController(Kurs360DbContext db, CurrentUser user, IPasswordHa
         return await CreateAccountAsync(s.FullName, req, UserRole.Student, guardianId: null, studentId: id, ct);
     }
 
+    /// <summary>Şifresini unutan veliye yeni şifre verir; açık oturumları düşer. Yanıtta giriş e-postası da döner.</summary>
+    [HttpPost("guardians/{id:guid}/account/reset-password")]
+    public async Task<ActionResult<AccountDto>> ResetGuardianPassword(Guid id, ResetPasswordRequest req, CancellationToken ct) =>
+        await ResetPasswordAsync(await db.Users.FirstOrDefaultAsync(u => u.GuardianId == id && u.Role == UserRole.Guardian, ct), req, ct);
+
+    /// <summary>Şifresini unutan öğrenciye yeni şifre verir; açık oturumları düşer.</summary>
+    [HttpPost("students/{id:guid}/account/reset-password")]
+    public async Task<ActionResult<AccountDto>> ResetStudentPassword(Guid id, ResetPasswordRequest req, CancellationToken ct) =>
+        await ResetPasswordAsync(await db.Users.FirstOrDefaultAsync(u => u.StudentId == id && u.Role == UserRole.Student, ct), req, ct);
+
+    private async Task<ActionResult<AccountDto>> ResetPasswordAsync(AppUser? account, ResetPasswordRequest req, CancellationToken ct)
+    {
+        if (account is null) return NotFound(new { error = "no_account", message = "Giriş hesabı bulunamadı." });
+        hasher.ChangePassword(account, req.Password);
+        await db.SaveChangesAsync(ct);
+        return new AccountDto(account.Id, account.Email, account.Role.ToString());
+    }
+
     private async Task<ActionResult<AccountDto>> CreateAccountAsync(string fullName, CreateAccountRequest req, UserRole role, Guid? guardianId, Guid? studentId, CancellationToken ct)
     {
         var email = req.Email.Trim().ToLowerInvariant();

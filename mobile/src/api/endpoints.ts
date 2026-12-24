@@ -4,6 +4,10 @@ import type * as T from './types';
 export function createApi(c: ApiClient) {
   return {
     login: (email: string, password: string) => c.post<T.AuthResponse>('/api/auth/login', { email, password }),
+    changePassword: (currentPassword: string, newPassword: string) => c.post<T.AuthResponse>('/api/auth/change-password', { currentPassword, newPassword }),
+    resetGuardianPassword: (id: string, password: string) => c.post<{ email: string }>(`/api/guardians/${id}/account/reset-password`, { password }),
+    resetStudentPassword: (id: string, password: string) => c.post<{ email: string }>(`/api/students/${id}/account/reset-password`, { password }),
+    resetStaffPassword: (id: string, password: string) => c.post<{ email: string }>(`/api/staff/${id}/reset-password`, { password }),
 
     settings: () => c.get<T.InstitutionSettings>('/api/institution/settings'),
     saveSettings: (s: T.InstitutionSettings) => c.put<T.InstitutionSettings>('/api/institution/settings', s),

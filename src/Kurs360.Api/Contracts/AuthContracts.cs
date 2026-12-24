@@ -10,6 +10,10 @@ public record RegisterInstitutionRequest(
 
 public record LoginRequest([Required, EmailAddress] string Email, [Required] string Password);
 
+public record ChangePasswordRequest([Required] string CurrentPassword, [Required, MinLength(8), StringLength(100)] string NewPassword);
+/// <summary>Yönetici ya da personelin, şifresini unutan biri için belirlediği yeni şifre.</summary>
+public record ResetPasswordRequest([Required, MinLength(8), StringLength(100)] string Password);
+
 public record AuthResponse(string Token, DateTime ExpiresAt, Guid UserId, string FullName, string Role, Guid InstitutionId);
 
 public record InstitutionSettingsDto(

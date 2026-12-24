@@ -57,7 +57,8 @@ export function createClient(opts: ClientOptions) {
 
     if (!res.ok) {
       const b = (json ?? {}) as { error?: string; message?: string };
-      if (token && (res.status === 401 || b.error === 'parent_access_disabled')) opts.onUnauthorized?.();
+      // Şifre değişirken eski token'la yolda olan istek 401 alabilir; yeni oturumu düşürmesin.
+      if (token && token === opts.getToken() && (res.status === 401 || b.error === 'parent_access_disabled')) opts.onUnauthorized?.();
       throw new ApiError(res.status, b.error ?? `http_${res.status}`, b.message ?? 'Beklenmeyen bir hata oluştu.', json);
     }
     return json as T;

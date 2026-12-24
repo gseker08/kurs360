@@ -45,5 +45,16 @@ public class StaffController(Kurs360DbContext db, CurrentUser user, IPasswordHas
         return ToDto(e);
     }
 
+    /// <summary>Şifresini unutan personele yeni şifre verir; açık oturumları düşer.</summary>
+    [HttpPost("{id:guid}/reset-password")]
+    public async Task<ActionResult<AccountDto>> ResetPassword(Guid id, ResetPasswordRequest req, CancellationToken ct)
+    {
+        var e = await db.Users.FirstOrDefaultAsync(u => u.Id == id && u.Role == UserRole.Staff, ct);
+        if (e is null) return NotFound();
+        hasher.ChangePassword(e, req.Password);
+        await db.SaveChangesAsync(ct);
+        return new AccountDto(e.Id, e.Email, e.Role.ToString());
+    }
+
     private static StaffDto ToDto(AppUser u) => new(u.Id, u.FullName, u.Email, u.IsActive);
 }

@@ -81,6 +81,7 @@ export default function Settings() {
               <Card>
                 <Text style={styles.name}>{session?.fullName}</Text>
                 <Text style={styles.meta}>{session?.role === 'Admin' ? 'Yönetici' : 'Personel'}</Text>
+                <Button variant="secondary" title="Şifre değiştir" onPress={() => router.push('/change-password')} />
                 <Button variant="secondary" title="Çıkış yap" onPress={() => { void logout(); }} />
               </Card>
             </>

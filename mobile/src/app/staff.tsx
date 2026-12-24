@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { Staff } from '@/api/types';
 import { useAuth } from '@/auth/AuthContext';
+import { ResetPassword } from '@/components/ResetPassword';
 import { Async, Button, Card, Empty, ErrorBanner, Field, Pill, Screen, SectionTitle } from '@/components/ui';
 import { buildAccountRequest, type FormErrors } from '@/lib/forms';
 import { describeError, useQuery } from '@/lib/useQuery';
@@ -58,6 +59,7 @@ function StaffCard({ s, onSaved }: { s: Staff; onSaved: () => Promise<unknown> }
           </>
         )}
       </View>
+      {name === null ? <ResetPassword reset={(p) => api.resetStaffPassword(s.id, p)} /> : null}
     </Card>
   );
 }
@@ -83,7 +85,7 @@ function NewStaff({ onSaved }: { onSaved: () => Promise<unknown> }) {
       <Field label="Ad soyad" value={v.fullName} onChangeText={(t) => setV({ ...v, fullName: t })} error={errors.fullName} />
       <Field label="E-posta" value={v.email} onChangeText={(t) => setV({ ...v, email: t })} error={errors.email} autoCapitalize="none" keyboardType="email-address" />
       <Field label="Şifre (en az 8 karakter)" value={v.password} onChangeText={(t) => setV({ ...v, password: t })} error={errors.password} autoCapitalize="none" secureTextEntry />
-      <Text style={styles.meta}>Bu bilgileri personele iletin; şifre sonradan değiştirilemez, güçlü bir şifre verin.</Text>
+      <Text style={styles.meta}>Bu bilgileri personele iletin; personel şifresini sonra uygulamadan değiştirebilir.</Text>
       {error ? <ErrorBanner message={error} /> : null}
       <Button title="Personeli ekle" onPress={submit} loading={busy} />
     </>

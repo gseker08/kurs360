@@ -164,6 +164,16 @@ export function buildAccountRequest(v: AccountFormValues): { request?: CreateAcc
   return { errors, request: { email: v.email.trim(), password: v.password } };
 }
 
+export interface PasswordFormValues { current: string; next: string; repeat: string }
+export function validatePasswordChange(v: PasswordFormValues): FormErrors<PasswordFormValues> {
+  const errors: FormErrors<PasswordFormValues> = {};
+  if (!v.current) errors.current = 'Mevcut şifrenizi girin.';
+  if (v.next.length < 8) errors.next = 'Şifre en az 8 karakter olmalı.';
+  else if (v.next === v.current) errors.next = 'Yeni şifre mevcut şifreden farklı olmalı.';
+  if (v.repeat !== v.next) errors.repeat = 'Şifreler aynı değil.';
+  return errors;
+}
+
 export interface EnrollFormValues { studentId: string; courseId: string; campaignId: string; installments: string; firstDue: string }
 export function buildEnrollRequest(v: EnrollFormValues): { request?: EnrollRequest; errors: FormErrors<EnrollFormValues> } {
   const errors: FormErrors<EnrollFormValues> = {};

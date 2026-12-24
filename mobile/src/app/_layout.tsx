@@ -36,6 +36,10 @@ function Routes() {
       <Stack.Protected guard={signedIn && isParent}>
         <Stack.Screen name="(parent)" />
       </Stack.Protected>
+      {/* Rol ekranlarından sonra gelmeli: girişten sonra ilk açık ekran gösterilir. */}
+      <Stack.Protected guard={signedIn}>
+        <Stack.Screen name="change-password" options={{ ...modal, title: 'Şifre değiştir' }} />
+      </Stack.Protected>
     </Stack>
   );
 }

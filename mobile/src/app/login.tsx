@@ -31,6 +31,7 @@ export default function Login() {
           <Field label="Şifre" value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" textContentType="password" onSubmitEditing={submit} />
           {error ? <ErrorBanner message={error} /> : null}
           <Button title="Giriş yap" onPress={submit} loading={busy} />
+          <Text style={styles.hint}>Şifrenizi mi unuttunuz? Kurumunuz size yeni bir şifre verebilir.</Text>
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -41,5 +42,6 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   body: { flex: 1, justifyContent: 'center', padding: 24, gap: 32 },
   brand: { fontSize: 32, fontWeight: '800', color: colors.accent },
+  hint: { fontSize: 13, color: colors.muted, textAlign: 'center' },
   tagline: { fontSize: 15, color: colors.muted },
 });

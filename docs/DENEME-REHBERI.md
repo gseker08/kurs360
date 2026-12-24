@@ -53,6 +53,7 @@ Yönetici (`admin@deneme.test`):
 - **Kampanyalar:** öneriler (boş kontenjan), kampanya oluşturma, etki raporu.
 - **Ayarlar:** modül anahtarları, kurs türü ekleme, "Kurs, eğitmen ve sınıfları yönet" (ekle/düzenle/sil), "Öğrenci ve veliler" (veli/öğrenci ekle, **uygulama girişi oluştur**).
 - **Personel:** Ayarlar > "Personel hesapları" ile hesap açın, o hesapla girip yönetici düğmelerinin görünmediğini kontrol edin; hesabı kapatınca açık oturum düşer.
+- **Şifre:** herkes kendi şifresini değiştirebilir (yönetici ve personel Ayarlar'dan, veli ana sayfadaki anahtar simgesinden). Şifresini unutana "Şifre sıfırla" ile yenisini verin: veli ve öğrenci için "Öğrenci ve veliler", personel için "Personel hesapları". Yöneticinin unuttuğu şifre için henüz bir yol yok.
 - **Düzenleme:** kampanyaları düzenleyin, kapatıp yeniden açın; öğrenci ve velileri düzenleyin, silin (kurs kaydı olan öğrenci ve öğrencisi olan veli silinmez).
 - **Yeni kayıt:** öğrenci + kurs + kampanya + taksit sayısı; ardından Ödemeler'de taksitleri görün.
 

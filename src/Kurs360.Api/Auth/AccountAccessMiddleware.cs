@@ -5,7 +5,8 @@ using Microsoft.EntityFrameworkCore;
 namespace Kurs360.Api.Auth;
 
 /// <summary>
-/// Açık oturumları token süresini beklemeden denetler: silinen ya da kapatılan hesap 401, kurumun
+/// Açık oturumları token süresini beklemeden denetler: silinen ya da kapatılan hesap ile
+/// şifresi değişmiş hesabın eski token'ı 401, kurumun
 /// veli/öğrenci erişimini kapatması 403 döner.
 /// </summary>
 public class AccountAccessMiddleware(RequestDelegate next)
@@ -14,11 +15,13 @@ public class AccountAccessMiddleware(RequestDelegate next)
     {
         if (user.UserId is { } userId)
         {
-            var active = await db.Users.AsNoTracking().AnyAsync(u => u.Id == userId && u.IsActive, ctx.RequestAborted);
-            if (!active)
+            var tokenVersion = user.TokenVersion;
+            var valid = await db.Users.AsNoTracking()
+                .AnyAsync(u => u.Id == userId && u.IsActive && u.TokenVersion == tokenVersion, ctx.RequestAborted);
+            if (!valid)
             {
                 ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
-                await ctx.Response.WriteAsJsonAsync(new { error = "account_disabled", message = "Hesabınız kapatılmış." });
+                await ctx.Response.WriteAsJsonAsync(new { error = "session_ended", message = "Oturumunuz sona erdi. Yeniden giriş yapın." });
                 return;
             }
         }

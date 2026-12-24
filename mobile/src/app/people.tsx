@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '@/auth/AuthContext';
 import type { Guardian, Student } from '@/api/types';
+import { ResetPassword } from '@/components/ResetPassword';
 import { Async, Button, Card, Chip, Empty, ErrorBanner, Field, Pill, Screen, SectionTitle } from '@/components/ui';
 import { buildAccountRequest, buildGuardianRequest, buildStudentRequest, type FormErrors } from '@/lib/forms';
 import { describeError, useQuery } from '@/lib/useQuery';
@@ -47,7 +48,7 @@ function AccountForm({ person, create, onDone }: { person: string; create: (r: {
   };
   return (
     <View style={{ gap: 8 }}>
-      <Text style={styles.meta}>{person} için uygulama girişi. Bu bilgileri kişiye iletin; şifreyi kişi sonra değiştiremez, bu yüzden güçlü bir şifre verin.</Text>
+      <Text style={styles.meta}>{person} için uygulama girişi. Bu bilgileri kişiye iletin; kişi şifresini sonra uygulamadan değiştirebilir.</Text>
       {error ? <ErrorBanner message={error} /> : null}
       <Field label="E-posta" value={v.email} onChangeText={(t) => setV({ ...v, email: t })} error={errors.email} autoCapitalize="none" keyboardType="email-address" />
       <Field label="Şifre (en az 8 karakter)" value={v.password} onChangeText={(t) => setV({ ...v, password: t })} error={errors.password} autoCapitalize="none" secureTextEntry />
@@ -113,6 +114,7 @@ function Guardians({ list, onSaved }: { list: Guardian[]; onSaved: () => Promise
           </View>
           <Actions onEdit={() => { setEditing(g.id); setV({ fullName: g.fullName, phone: g.phone, email: g.email ?? '' }); setErrors({}); setError(null); }}
             onDelete={() => confirmDelete(g.fullName, g.hasAccount, () => api.deleteGuardian(g.id), () => { if (editing === g.id) reset(); void onSaved(); })} />
+          {g.hasAccount ? <ResetPassword reset={(p) => api.resetGuardianPassword(g.id, p)} /> : null}
           {!g.hasAccount && accountFor !== g.id ? <Button small variant="secondary" title="Uygulama girişi oluştur" onPress={() => setAccountFor(g.id)} /> : null}
           {accountFor === g.id ? <AccountForm person={g.fullName} create={(r) => api.createGuardianAccount(g.id, r)} onDone={() => { setAccountFor(null); void onSaved(); }} /> : null}
         </Card>
@@ -158,6 +160,7 @@ function Students({ list, guardians, onSaved }: { list: Student[]; guardians: Gu
           </View>
           <Actions onEdit={() => { setEditing(s.id); setV({ fullName: s.fullName, phone: s.phone ?? '', guardianId: s.guardianId ?? '' }); setErrors({}); setError(null); }}
             onDelete={() => confirmDelete(s.fullName, s.hasAccount, () => api.deleteStudent(s.id), () => { if (editing === s.id) reset(); void onSaved(); })} />
+          {s.hasAccount ? <ResetPassword reset={(p) => api.resetStudentPassword(s.id, p)} /> : null}
           {!s.hasAccount && accountFor !== s.id ? <Button small variant="secondary" title="Öğrenci girişi oluştur" onPress={() => setAccountFor(s.id)} /> : null}
           {accountFor === s.id ? <AccountForm person={s.fullName} create={(r) => api.createStudentAccount(s.id, r)} onDone={() => { setAccountFor(null); void onSaved(); }} /> : null}
         </Card>

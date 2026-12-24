@@ -62,6 +62,9 @@ Sınıf ya da eğitmen çakışmasında istek `409` döner, hiçbir ders kaydedi
 | `PUT/DELETE /api/classrooms|instructors|courses/{id}` | Tanım düzenleme ve silme. Kullanımdaki kayıt (planlı ders/kayıt) silinemez (409); kontenjan kayıtlı sayısından az olamaz |
 | `PUT/DELETE /api/guardians|students/{id}` | Veli ve öğrenci düzenleme, silme (giriş hesabıyla birlikte). Öğrencisi olan veli ve kurs kaydı olan öğrenci silinemez (409) |
 | `GET/POST /api/staff`, `PUT /api/staff/{id}` | Personel hesapları (yalnızca yönetici): ekleme, ad değiştirme, kapatma ve açma. Kapatılan hesabın açık oturumu hemen 401 alır |
+| `POST /api/auth/change-password` | Giriş yapan herkes kendi şifresini değiştirir. Diğer cihazlardaki oturumlar düşer, yanıttaki yeni token ile devam edilir |
+| `POST /api/guardians|students/{id}/account/reset-password` | Yönetici ve personel, şifresini unutan veli ya da öğrenciye yeni şifre verir. Açık oturumları düşer |
+| `POST /api/staff/{id}/reset-password` | Yönetici, personele yeni şifre verir |
 | `POST /api/guardians/{id}/account`, `POST /api/students/{id}/account` | Veli/öğrenci için mobil giriş hesabı oluşturur (e-posta + en az 8 karakter şifre) |
 | `POST /api/dev/demo-data` | Yalnızca `Demo:Enabled=true` (Development) iken: boş kuruma örnek veri ve `veli@demo.test` hesabı ekler |
 | `POST /api/installments/{id}/online-payment` | Veli/öğrenci: kalan tutar için iyzico ödeme sayfasını başlatır (kurumda online ödeme açık olmalı) |
